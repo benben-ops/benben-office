@@ -40,10 +40,10 @@ claude
 
 ### 1.3 Get the repository
 ```
-git clone <REPO_URL> ~/benben-office
+git clone https://github.com/benben-ops/benben-office.git ~/benben-office
 cd ~/benben-office
 ```
-`<REPO_URL>` is not assigned yet (the repository is not public). **(planned)**
+The repository is public; no account is needed to clone it.
 
 ### 1.4 Hand over to Claude Code
 Start Claude Code inside the repository folder and paste exactly this:
