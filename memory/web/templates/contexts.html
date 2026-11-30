@@ -1,0 +1,48 @@
+<div class="card">
+  <div class="card-h">Top kontexty s presnosťou</div>
+  <div id="ctx-content"><div class="loading"><div class="spinner"></div></div></div>
+</div>
+
+<script>
+(async function () {
+  const L = window.LIDA;
+  try {
+    const rows = await L.fetchJSON('/api/stats/contexts?limit=100');
+    if (!rows.length) {
+      L.$('#ctx-content').innerHTML = '<div class="empty">Žiadne kontexty</div>';
+      return;
+    }
+
+    const max = Math.max(1, ...rows.map(r => r.count));
+    L.$('#ctx-content').innerHTML = `
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th>kontext</th><th>imprints</th><th>verified</th>
+          <th>hit</th><th>partial</th><th>presnosť</th><th>activity</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr onclick="window.location='/imprints?ctx=${encodeURIComponent(r.ctx)}'">
+              <td>${L.ctxPill(r.ctx)}</td>
+              <td class="tnum">${r.count}</td>
+              <td class="tnum text-xs muted">${r.verified}</td>
+              <td class="tnum ph-hit">${r.hits || 0}</td>
+              <td class="tnum ph-partial">${r.partials || 0}</td>
+              <td class="tnum">${r.accuracy != null ? r.accuracy + '%' : '<span class="dim">—</span>'}</td>
+              <td style="min-width: 200px;">
+                <div style="height: 4px; background: var(--surface-2); border-radius: 2px;">
+                  <div style="width: ${(r.count / max * 100).toFixed(1)}%; height:100%; background: var(--accent); border-radius:2px;"></div>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>
+    `;
+  } catch (e) {
+    L.$('#ctx-content').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+})();
+</script>

@@ -1,0 +1,6 @@
+{
+  "device_id": "your-machine-hostname",
+  "user_id": "your-username",
+  "ai_account": "anthropic-claude-code",
+  "ignored_ctx_prefix": "archive:"
+}

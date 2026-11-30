@@ -1,0 +1,72 @@
+<div id="detail-root"><div class="loading"><div class="spinner"></div></div></div>
+<script>
+(async function() {
+  const id = '{{IMPRINT_ID}}';
+  try {
+    const res = await window.LIDA.fetchJSON('/api/imprints/' + id);
+    const html = buildFullPage(res);
+    document.getElementById('detail-root').innerHTML = html;
+  } catch (e) {
+    document.getElementById('detail-root').innerHTML =
+      '<div class="empty"><div class="empty-icon">⚠</div>Imprint #' + id + ' nenájdený<div class="mt-2"><a class="btn" href="/imprints">← Záznamy</a></div></div>';
+  }
+})();
+
+function buildFullPage(res) {
+  const L = window.LIDA;
+  const r = res.data;
+
+  const groups = [
+    { title: 'Identifikácia', fields: ['id', 'ts_utc', 'ts', 'turn_number', 'lida_session_id', 'cc_session_id', 'cc_user_event_uuid', 'cc_assistant_event_uuid', 'legacy_imprint_id', 'device_id', 'cwd', 'ai_model'] },
+    { title: 'Klasifikácia', fields: ['ctx', 'forma', 'zamer', 'kontext', 'kontext_zmeny'] },
+    { title: 'Obsah', fields: ['user_input', 'agent_summary', 'nove'] },
+    { title: 'Predikcia + overenie', fields: ['pred', 'istota', 'pred_hit'] },
+    { title: 'Errors / audit', fields: ['error_status', 'error_codes', 'error_detail', 'error_action', 'error_logged_at', 'notes'] },
+  ];
+
+  function field(col, val) {
+    if (val === null || val === undefined || val === '') return '<span class="dim">—</span>';
+    if (col === 'ctx') return L.ctxPill(val);
+    if (col === 'pred_hit') return L.predHitBadge(val) + ' <span class="text-xs muted">' + L.escapeHtml(val) + '</span>';
+    if (col === 'istota') return L.istotaBar(val);
+    if (col === 'kontext_zmeny') return val == 1 ? '<span class="badge b-info">⇄ context switch</span>' : '<span class="dim">0</span>';
+    if (['kontext','nove','pred','user_input','agent_summary','error_detail','error_action','notes'].includes(col)) {
+      return '<pre>' + L.escapeHtml(val) + '</pre>';
+    }
+    if (col.endsWith('_id') || col.endsWith('_uuid') || col === 'cwd' || col === 'ai_model') {
+      return '<code class="mono">' + L.escapeHtml(String(val)) + '</code>';
+    }
+    if (col === 'error_status') {
+      const v = val === 'OK' ? 'success' : val === 'WARN' ? 'warning' : 'danger';
+      return '<span class="badge b-' + v + '">' + L.escapeHtml(val) + '</span>';
+    }
+    return L.escapeHtml(String(val));
+  }
+
+  let html = `<div style="display:flex; gap:0.5rem; margin-bottom:1rem; align-items:center;">
+    <a class="btn" href="/imprints">← Záznamy</a>
+    ${res.prev_id ? `<a class="btn" href="/imprints/${res.prev_id}">‹ #${res.prev_id}</a>` : '<button class="btn" disabled>‹</button>'}
+    ${res.next_id ? `<a class="btn" href="/imprints/${res.next_id}">#${res.next_id} ›</a>` : '<button class="btn" disabled>›</button>'}
+    <span class="spacer"></span>
+    <span class="text-xs muted">/imprints/${r.id}</span>
+  </div>`;
+
+  for (const g of groups) {
+    html += `<div class="card mb-2"><div class="card-h">${L.escapeHtml(g.title)}</div><dl class="kv">`;
+    for (const f of g.fields) {
+      html += `<dt><code>${f}</code></dt><dd>${field(f, r[f])}</dd>`;
+    }
+    html += `</dl></div>`;
+  }
+
+  html += `<div class="card mb-2">
+    <div class="card-h">[5. ACT] polia</div>
+    <dl class="kv">
+      <dt><code>navrh_akcie</code></dt><dd>${field('navrh_akcie', r.navrh_akcie)}</dd>
+      <dt><code>ciel</code></dt><dd>${field('ciel', r.ciel)}</dd>
+    </dl>
+  </div>`;
+
+  return html;
+}
+</script>

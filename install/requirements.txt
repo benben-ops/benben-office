@@ -1,0 +1,5 @@
+# Requirements checked by 01-analyze.sh. BenBen Office uses only the Python standard library.
+python3 >= 3.10
+git
+sqlite3 (python module, part of Python)
+systemd user services (optional - for automatic start)

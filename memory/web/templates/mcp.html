@@ -1,0 +1,162 @@
+<div x-data="{ tab: 'status' }">
+  <div class="tabs">
+    <div class="tab" :class="{active: tab==='status'}" @click="tab='status'">Status</div>
+    <div class="tab" :class="{active: tab==='identity'}" @click="tab='identity'">Identity</div>
+    <div class="tab" :class="{active: tab==='health'}" @click="tab='health'">Health</div>
+    <div class="tab" :class="{active: tab==='schema'}" @click="tab='schema'">Schema</div>
+  </div>
+
+  <div x-show="tab==='status'" id="mcp-status"><div class="loading"><div class="spinner"></div></div></div>
+  <div x-show="tab==='identity'" id="mcp-identity" x-cloak><div class="loading"><div class="spinner"></div></div></div>
+  <div x-show="tab==='health'" id="mcp-health" x-cloak><div class="loading"><div class="spinner"></div></div></div>
+  <div x-show="tab==='schema'" id="mcp-schema" x-cloak><div class="loading"><div class="spinner"></div></div></div>
+</div>
+
+<script>
+(async function () {
+  const L = window.LIDA;
+
+  // STATUS
+  try {
+    const res = await L.fetchJSON('/api/mcp/status');
+    const s = res.server;
+    const procs = res.processes;
+    const dotCls = s.running ? 'ok' : 'err';
+    let html = `
+      <div class="grid grid-2 mb-2">
+        <div class="card">
+          <div class="card-h">Server</div>
+          <dl class="kv">
+            <dt>Stav</dt><dd><span class="status-dot ${dotCls}"></span>${s.running ? 'Running' : 'Stopped'}</dd>
+            <dt>Inštancie</dt><dd class="tnum">${s.instance_count}</dd>
+            <dt>Verzia</dt><dd>v${s.server_version}</dd>
+            <dt>Schema</dt><dd>v${s.schema_version}</dd>
+            <dt>DB veľkosť</dt><dd class="tnum">${s.db_size_mb} MB</dd>
+            <dt>Posledný call</dt><dd>${s.last_imprint ? L.fmt(s.last_imprint.ts_utc, 'rel') + ' · ' + L.ctxPill(s.last_imprint.ctx) : '<span class="dim">—</span>'}</dd>
+            <dt>Errors</dt><dd>${s.errors_unresolved > 0 ? `<span class="badge b-danger">${s.errors_unresolved} unresolved</span>` : '<span class="badge b-success">OK</span>'}</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <div class="card-h">Procesy (${procs.length})</div>`;
+    if (procs.length === 0) {
+      html += `<div class="empty"><div class="empty-icon">⚠</div>MCP server neaktívny — žiadne python3 procesy s imprint_mcp_server.py nájdené.</div>`;
+    } else {
+      html += `<table class="table" style="font-size: 0.75rem;">
+        <thead><tr><th>PID</th><th>uptime</th><th>RSS (MB)</th><th>start</th></tr></thead>
+        <tbody>${procs.map(p => `
+          <tr>
+            <td><code>${p.pid}</code></td>
+            <td class="tnum">${L.escapeHtml(p.etime)}</td>
+            <td class="tnum">${(p.rss_kb / 1024).toFixed(1)}</td>
+            <td class="text-xs muted">${L.escapeHtml(p.start)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+      if (procs.length > 1) {
+        html += `<div class="text-xs muted mt-2">⓲ Multiple instances = každé otvorené Claude Code okno spúšťa vlastný MCP server. Normálne správanie.</div>`;
+      }
+    }
+    html += `</div></div>`;
+    L.$('#mcp-status').innerHTML = html;
+  } catch (e) {
+    L.$('#mcp-status').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+
+  // IDENTITY
+  try {
+    const res = await L.fetchJSON('/api/mcp/identity');
+    const id = res.identity;
+    L.$('#mcp-identity').innerHTML = `
+      <div class="card">
+        <div class="card-h">config/identity.json</div>
+        ${id._error ? `<div class="empty">${L.escapeHtml(id._error)}</div>` :
+          `<dl class="kv">
+            ${Object.entries(id).map(([k, v]) =>
+              `<dt><code>${L.escapeHtml(k)}</code></dt><dd class="mono">${L.escapeHtml(String(v))}</dd>`
+            ).join('')}
+          </dl>`
+        }
+      </div>
+    `;
+  } catch (e) {
+    L.$('#mcp-identity').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+
+  // HEALTH
+  try {
+    const h = await L.fetchJSON('/api/mcp/health');
+    let html = '<div class="card mb-2"><div class="card-h">Tabuľky</div><dl class="kv">';
+    for (const [name, info] of Object.entries(h.tables)) {
+      let val = `<span class="tnum">${info.total ?? '—'}</span>`;
+      if (info.unresolved != null) val += ` <span class="badge b-warning">${info.unresolved} unresolved</span>`;
+      if (info.critical_unresolved > 0) val += ` <span class="badge b-danger">${info.critical_unresolved} critical</span>`;
+      if (info.error) val = `<span class="dim">${L.escapeHtml(info.error)}</span>`;
+      html += `<dt><code>${name}</code></dt><dd>${val}</dd>`;
+    }
+    html += `</dl></div>`;
+
+    if (h.actionable && h.actionable.length) {
+      html += `<div class="card mb-2"><div class="card-h">⚠ Actionable</div><ul style="margin:0; padding-left:1.2rem;">${h.actionable.map(a => `<li class="text-sm">${L.escapeHtml(a)}</li>`).join('')}</ul></div>`;
+    }
+    if (h.warnings && h.warnings.length) {
+      html += `<div class="card mb-2"><div class="card-h">Warnings</div><ul style="margin:0; padding-left:1.2rem;">${h.warnings.map(w => `<li class="text-sm muted">${L.escapeHtml(w)}</li>`).join('')}</ul></div>`;
+    }
+    html += `<div class="card"><div class="card-h">Posledný imprint</div>${h.last_imprint ? `<dl class="kv"><dt>ts_utc</dt><dd class="mono">${L.escapeHtml(h.last_imprint.ts_utc)}</dd><dt>ctx</dt><dd>${L.ctxPill(h.last_imprint.ctx)}</dd></dl>` : '<div class="empty">Žiadne</div>'}</div>`;
+
+    L.$('#mcp-health').innerHTML = html;
+  } catch (e) {
+    L.$('#mcp-health').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+
+  // SCHEMA
+  try {
+    const sc = await L.fetchJSON('/api/mcp/schema');
+    let html = `
+      <div class="card mb-2">
+        <div class="card-h">DB info</div>
+        <dl class="kv">
+          <dt>path</dt><dd class="mono">${L.escapeHtml(sc.db_path)}</dd>
+          <dt>size</dt><dd class="tnum">${sc.db_size_mb} MB</dd>
+          <dt>schema version (PRAGMA user_version)</dt><dd class="tnum">${sc.user_version}</dd>
+        </dl>
+      </div>
+    `;
+
+    html += `<div class="card mb-2"><div class="card-h">Tabuľky a stĺpce (${sc.tables.length})</div>`;
+    for (const t of sc.tables) {
+      html += `
+        <details style="margin-bottom: 0.5rem; padding: 0.625rem; background: var(--surface-2); border-radius: 6px;">
+          <summary style="cursor:pointer; display:flex; align-items:center; gap: 0.5rem;">
+            <code class="text-sm fw-600">${L.escapeHtml(t.name)}</code>
+            <span class="badge b-neutral tnum">${t.row_count} riadkov</span>
+            <span class="text-xs muted">${t.columns.length} stĺpcov</span>
+          </summary>
+          <table class="table" style="margin-top: 0.625rem; font-size: 0.75rem;">
+            <thead><tr><th>name</th><th>type</th><th>notnull</th><th>pk</th><th>default</th></tr></thead>
+            <tbody>
+              ${t.columns.map(c => `
+                <tr>
+                  <td><code>${L.escapeHtml(c.name)}</code></td>
+                  <td class="text-xs muted">${L.escapeHtml(c.type || '')}</td>
+                  <td>${c.notnull ? '✓' : '<span class="dim">—</span>'}</td>
+                  <td>${c.pk ? '🔑' : '<span class="dim">—</span>'}</td>
+                  <td class="text-xs muted">${c.default == null ? '<span class="dim">—</span>' : L.escapeHtml(String(c.default))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </details>
+      `;
+    }
+    html += `</div>`;
+
+    if (sc.indexes && sc.indexes.length) {
+      html += `<div class="card"><div class="card-h">Indexy (${sc.indexes.length})</div><table class="table" style="font-size:0.75rem;"><thead><tr><th>name</th><th>table</th><th>SQL</th></tr></thead><tbody>${sc.indexes.map(i => `<tr><td><code>${L.escapeHtml(i.name)}</code></td><td>${L.escapeHtml(i.tbl_name || '')}</td><td class="text-xs muted">${L.escapeHtml(i.sql || '')}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    L.$('#mcp-schema').innerHTML = html;
+  } catch (e) {
+    L.$('#mcp-schema').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+})();
+</script>

@@ -1,0 +1,159 @@
+<div x-data="browserApp()" x-init="init()">
+  <div class="toolbar">
+    <div class="search">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="input" type="search" placeholder="Hľadať v kontext, nove, user_input, agent_summary, pred, ctx… (klávesa /)" x-model="filters.q" @input.debounce.350ms="reload(true)">
+    </div>
+    <button class="btn" @click="showFilters = !showFilters">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Filtre
+      <span class="badge b-info" x-show="activeFilterCount > 0" x-text="activeFilterCount"></span>
+    </button>
+    <button class="btn" @click="showColumns = !showColumns">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+      Stĺpce
+      <span class="badge b-neutral tnum" x-text="visibleColumns.length + '/' + allColumns.length"></span>
+    </button>
+    <button class="btn" @click="resetFilters()" title="Reset filtrov">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      Reset
+    </button>
+    <span class="spacer"></span>
+    <a class="btn" :href="exportUrl('csv')" target="_blank">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      CSV
+    </a>
+    <a class="btn" :href="exportUrl('json')" target="_blank">JSON</a>
+    <span class="text-xs muted tnum" x-text="`${pagination.total.toLocaleString('sk-SK')} záznamov`"></span>
+  </div>
+
+  <div class="card mb-2" x-show="showFilters" x-transition x-cloak>
+    <div class="grid grid-3" style="gap: 0.75rem;">
+      <div>
+        <label class="text-xs muted">ctx</label>
+        <select class="select" x-model="filters.ctx" @change="reload(true)" style="width:100%;">
+          <option value="">— ľubovoľný —</option>
+          <template x-for="c in opts.ctx"><option :value="c" x-text="c"></option></template>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs muted">forma</label>
+        <select class="select" x-model="filters.forma" @change="reload(true)" style="width:100%;">
+          <option value="">— ľubovoľná —</option>
+          <template x-for="c in opts.forma"><option :value="c" x-text="c"></option></template>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs muted">zámer</label>
+        <select class="select" x-model="filters.zamer" @change="reload(true)" style="width:100%;">
+          <option value="">— ľubovoľný —</option>
+          <template x-for="c in opts.zamer"><option :value="c" x-text="c"></option></template>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs muted">ai_model</label>
+        <select class="select" x-model="filters.ai_model" @change="reload(true)" style="width:100%;">
+          <option value="">— ľubovoľný —</option>
+          <template x-for="c in opts.ai_model"><option :value="c" x-text="c"></option></template>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs muted">pred_hit</label>
+        <select class="select" x-model="filters.pred_hit" @change="reload(true)" style="width:100%;">
+          <option value="">— ľubovoľný —</option>
+          <option value="hit">hit</option>
+          <option value="partial">partial</option>
+          <option value="miss">miss</option>
+          <option value="context_switch">context_switch</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs muted">error_status</label>
+        <select class="select" x-model="filters.error_status" @change="reload(true)" style="width:100%;">
+          <option value="">— ľubovoľný —</option>
+          <option value="OK">OK</option>
+          <option value="WARN">WARN</option>
+          <option value="ERROR">ERROR</option>
+          <option value="CRITICAL">CRITICAL</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs muted">istota od</label>
+        <input class="input" type="number" min="0" max="1" step="0.05" x-model="filters.istota_min" @change="reload(true)" style="width:100%;">
+      </div>
+      <div>
+        <label class="text-xs muted">istota do</label>
+        <input class="input" type="number" min="0" max="1" step="0.05" x-model="filters.istota_max" @change="reload(true)" style="width:100%;">
+      </div>
+      <div style="display:flex; align-items:flex-end; gap: 0.5rem;">
+        <label style="display:flex; align-items:center; gap: 0.5rem;">
+          <input type="checkbox" x-model="filters.include_archived" @change="reload(true)">
+          <span class="text-xs">zahrnúť <code>archive:</code></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-2" x-show="showColumns" x-transition x-cloak>
+    <div class="card-h">Stĺpce — zobraziť/skryť (ukladá sa lokálne)</div>
+    <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;">
+      <template x-for="col in allColumns" :key="col">
+        <label class="text-xs" style="display:flex; gap: 0.4rem; align-items:center;">
+          <input type="checkbox" :checked="visibleColumns.includes(col)" @change="toggleColumn(col)">
+          <code x-text="col"></code>
+        </label>
+      </template>
+    </div>
+    <div class="mt-2" style="display:flex; gap:0.5rem;">
+      <button class="btn" @click="visibleColumns = [...allColumns]; saveCols()">Všetky</button>
+      <button class="btn" @click="visibleColumns = [...defaultVisible]; saveCols()">Default</button>
+      <button class="btn" @click="visibleColumns = ['id','ts_utc','ctx','nove']; saveCols()">Minimum</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <template x-for="col in visibleColumns" :key="col">
+            <th @click="sortBy(col)" :class="{ 'no-sort': !sortable(col) }">
+              <span x-text="col"></span>
+              <span class="sort-ind" x-show="sort.col === col" x-text="sort.dir === 'asc' ? '▲' : '▼'"></span>
+            </th>
+          </template>
+        </tr>
+      </thead>
+      <tbody>
+        <template x-if="loading">
+          <tr><td :colspan="visibleColumns.length" class="loading"><div class="spinner"></div></td></tr>
+        </template>
+        <template x-if="!loading && rows.length === 0">
+          <tr><td :colspan="visibleColumns.length" class="empty"><div class="empty-icon">🔍</div>Žiadne záznamy pre tieto filtre</td></tr>
+        </template>
+        <template x-for="row in rows" :key="row.id">
+          <tr :class="rowClass(row)" @click="openDetail(row.id)">
+            <template x-for="col in visibleColumns" :key="col">
+              <td x-html="renderCell(row, col)"></td>
+            </template>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <span class="text-xs muted">strana</span>
+    <button @click="goPage(1)" :disabled="pagination.page === 1">«</button>
+    <button @click="goPage(pagination.page - 1)" :disabled="pagination.page === 1">‹</button>
+    <span class="tnum" x-text="`${pagination.page} / ${pagination.total_pages || 1}`"></span>
+    <button @click="goPage(pagination.page + 1)" :disabled="pagination.page >= pagination.total_pages">›</button>
+    <button @click="goPage(pagination.total_pages)" :disabled="pagination.page >= pagination.total_pages">»</button>
+    <span class="spacer"></span>
+    <span class="text-xs muted">na stranu</span>
+    <select class="select" x-model.number="filters.per_page" @change="reload(true)">
+      <option>25</option><option>50</option><option>100</option><option>200</option><option>500</option>
+    </select>
+  </div>
+</div>
+
+<script src="/static/js/browser.js"></script>

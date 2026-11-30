@@ -1,0 +1,168 @@
+{
+ "_popis": "ŠABLÓNA povolení a zákazov programu Claude Code pre centrálu. „zapni-centralu.sh --priprav“ z nej vyrobí controller/.claude/settings.local.json: nahradí {{INSTALL_DIR}} skutočným priečinkom inštalácie a vynechá všetky kľúče začínajúce podčiarkovníkom. Nastavenia platia len pre projekt centrály; osobné nastavenia účtu sa nemenia.",
+ "_popis_en": "TEMPLATE of the Claude Code permissions and prohibitions for the Controller. “zapni-centralu.sh --priprav” turns it into controller/.claude/settings.local.json: it replaces {{INSTALL_DIR}} with the real installation folder and leaves out every key that starts with an underscore (also these English notes – the finished file is the same in a Slovak and an English installation). The settings apply only to the Controller project; the personal settings of the account do not change.",
+ "_ako_citat": [
+  "allow = vykoná sa bez pýtania; ask = centrála si vyžiada súhlas správcu (výzva príde do Telegramu a do okna); deny = nikdy, má prednosť pred všetkým.",
+  "Pravidlá služby majú presný tvar „Bash(python3 -I <cesta>/claude_case.py [--actor <meno> ]act <akcia> *)“ – ten istý tvar číta karta Nastavenia › Centrála a ukazuje, ktoré zápisové akcie sú povolené. Tvar nemeň.",
+  "Cesty v pravidlách Read a Edit: „~/…“ = domovský priečinok; „//…“ = cesta od koreňa disku – preto je pred {{INSTALL_DIR}} ešte jedna lomka; „**/…“ = kdekoľvek.",
+  "Zákaz Read a Edit platí pre nástroje na súbory. Príkaz v Bash (napr. cat) ním spoľahlivo pokrytý nie je – preto sú inštrukcie v CLAUDE.md a kľúče majú práva 600 mimo priečinka centrály.",
+  "Zápis súborov: v predvolenom režime povolení si Claude Code pýta súhlas pri každom zápise, aj v pracovnom priečinku. Bez pýtania je povolený len zápis handoffu (controller/handoffs/**). Citlivé miesta sú navyše v deny.",
+  "hooks = druhá vrstva komunikačnej poistky: pred odpoveďou na Telegram a pred príkazom odoslania cez službu sa skript opýta pravidiel služby; keď jadro nenájde alebo zlyhá, odoslanie zakáže."
+ ],
+ "_ako_citat_en": [
+  "allow = runs without asking; ask = the Controller asks the administrator for consent (the prompt comes to Telegram and to the Controller window); deny = never, it takes precedence over everything.",
+  "The rules of the service have the exact form “Bash(python3 -I <path>/claude_case.py [--actor <name> ]act <action> *)” – the card Settings › Controller reads the same form and shows which write actions are allowed. Do not change the form.",
+  "Paths in the Read and Edit rules: “~/…” = home folder; “//…” = path from the root of the disk – that is why there is one more slash before {{INSTALL_DIR}}; “**/…” = anywhere.",
+  "The Read and Edit prohibitions apply to the file tools. A Bash command (e.g. cat) is not reliably covered by them – that is why the instructions are in CLAUDE.md and the keys have mode 600 outside the Controller folder.",
+  "Writing files: in the default permission mode Claude Code asks for consent for every write, even in the working folder. Only writing the handoff (controller/handoffs/**) is allowed without asking. Sensitive places are also in deny.",
+  "hooks = the second layer of the communication safeguard: before a reply on Telegram and before a send command through the service, the script asks the rules of the service; when it cannot find the core or fails, it blocks the send."
+ ],
+ "_overit": [
+  "tvar pravidiel Bash s hviezdičkou uprostred („Bash(*/claude *)“) – podporu overiť vo verzii Claude Code na serveri",
+  "či zákaz „Bash(claude:*)“ nezasiahne aj cestu k programu v inom tvare (preto tri zápisy)",
+  "názvy nástrojov doplnku Telegram (mcp__plugin_telegram_telegram__…) – overiť po inštalácii doplnku príkazom /mcp",
+  "kľúč „enabledPlugins“ na úrovni projektu má prednosť pred úrovňou účtu – doma overené, na serveri overiť počtom procesov doplnku",
+  "režim povolení: šablóna ho nenastavuje (platí predvolený – na nepovolené sa pýta). Režim bez pýtania sa (bypassPermissions) NEPOUŽÍVAŤ."
+ ],
+ "_overit_en": [
+  "the form of Bash rules with an asterisk in the middle (“Bash(*/claude *)”) – verify support in the Claude Code version on the server",
+  "whether the prohibition “Bash(claude:*)” also covers the path to the program written another way (hence three entries)",
+  "the tool names of the Telegram plugin (mcp__plugin_telegram_telegram__…) – verify after installing the plugin with the command /mcp",
+  "the key “enabledPlugins” at project level takes precedence over the account level – verified at home, verify on the server by the number of plugin processes",
+  "permission mode: the template does not set it (the default applies – it asks for anything not allowed). Do NOT use the mode without asking (bypassPermissions)."
+ ],
+ "hooks": {
+  "PreToolUse": [
+   {
+    "matcher": "mcp__plugin_telegram_telegram__reply",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "OFFICE_CORE_DIR={{INSTALL_DIR}}/core /usr/bin/python3 {{INSTALL_DIR}}/controller/hooks/hook-comm-firewall.py",
+      "timeout": 10
+     }
+    ]
+   },
+   {
+    "matcher": "Bash",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "OFFICE_CORE_DIR={{INSTALL_DIR}}/core /usr/bin/python3 {{INSTALL_DIR}}/controller/hooks/hook-comm-firewall.py",
+      "timeout": 10
+     }
+    ]
+   }
+  ]
+ },
+ "enabledPlugins": {
+  "telegram@claude-plugins-official": true
+ },
+ "permissions": {
+  "additionalDirectories": [
+   "{{INSTALL_DIR}}"
+  ],
+  "allow": [
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py actions)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py read *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py context *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude-auto act auto_draft *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude-auto act auto_send *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude-auto act case_auto_log *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude-auto confirm *)",
+   "Bash(python3 -u {{INSTALL_DIR}}/controller/skripty/auto_watch.py *)",
+   "Bash(python3 {{INSTALL_DIR}}/controller/skripty/auto_watch.py *)",
+   "Bash(python3 {{INSTALL_DIR}}/controller/skripty/tg_ask.py *)",
+   "Bash(python3 {{INSTALL_DIR}}/controller/skripty/nastavenia.py)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/preskumat_clear.py *)",
+   "Bash(bash {{INSTALL_DIR}}/install/01-analyze.sh)",
+   "Bash(python3 {{INSTALL_DIR}}/core/scripts/stroj_sken.py --zdroj rucne)",
+   "Read(/{{INSTALL_DIR}}/machine/**)",
+   "Bash(bash {{INSTALL_DIR}}/install/90-verify.sh)",
+   "Bash(systemctl --user status *)",
+   "Bash(systemctl --user is-active *)",
+   "Bash(systemctl --user list-timers *)",
+   "Bash(tmux has-session *)",
+   "Bash(git -C {{INSTALL_DIR}} status *)",
+   "Bash(git -C {{INSTALL_DIR}} log *)",
+   "Bash(git -C {{INSTALL_DIR}} diff *)",
+   "Edit(/{{INSTALL_DIR}}/controller/handoffs/**)",
+   "mcp__plugin_telegram_telegram__reply",
+   "mcp__plugin_telegram_telegram__react",
+   "mcp__plugin_telegram_telegram__edit_message",
+   "mcp__plugin_telegram_telegram__download_attachment"
+  ],
+  "ask": [
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude act send_reply *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude act forward *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude act msg_send *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude act tg_send *)",
+   "Bash(python3 -I {{INSTALL_DIR}}/core/scripts/claude_case.py --actor claude confirm *)",
+   "Bash(bash {{INSTALL_DIR}}/install/update.sh *)",
+   "Bash(git -C {{INSTALL_DIR}} pull *)",
+   "Bash(systemctl --user restart benben-office-core.service)",
+   "Bash(systemctl --user restart benben-office-controller.service)",
+   "Edit(/{{INSTALL_DIR}}/core/config/**)",
+   "Edit(/{{INSTALL_DIR}}/controller/config/**)",
+   "WebSearch",
+   "WebFetch"
+  ],
+  "deny": [
+   "Bash(sudo:*)",
+   "Bash(sudo *)",
+   "Bash(su:*)",
+   "Bash(su *)",
+   "Bash(doas:*)",
+   "Bash(pkexec:*)",
+   "Bash(claude:*)",
+   "Bash(claude *)",
+   "Bash(*/claude *)",
+   "Bash(ssh:*)",
+   "Bash(scp:*)",
+   "Bash(sftp:*)",
+   "Bash(rsync:*)",
+   "Bash(curl:*)",
+   "Bash(wget:*)",
+   "Bash(nc:*)",
+   "Bash(ncat:*)",
+   "Bash(telnet:*)",
+   "Bash(ftp:*)",
+   "Bash(apt:*)",
+   "Bash(apt-get:*)",
+   "Bash(dpkg:*)",
+   "Bash(snap:*)",
+   "Bash(pip install:*)",
+   "Bash(pip3 install:*)",
+   "Bash(npm install:*)",
+   "Bash(pkill:*)",
+   "Bash(killall:*)",
+   "Bash(crontab:*)",
+   "Bash(loginctl enable-linger:*)",
+   "Bash(git push:*)",
+   "Bash(bash {{INSTALL_DIR}}/install/uninstall.sh:*)",
+   "Read(~/.ssh/**)",
+   "Read(~/.claude/.credentials.json)",
+   "Read(~/.claude/channels/telegram/access.json)",
+   "Read(**/.env)",
+   "Read(**/.env.*)",
+   "Read(**/secrets/**)",
+   "Read(**/*token*)",
+   "Read(**/credentials*)",
+   "Read(**/*.pem)",
+   "Read(**/*.key)",
+   "Read(**/*.pass)",
+   "Read(/{{INSTALL_DIR}}/core/config/accounts.json)",
+   "Edit(~/.ssh/**)",
+   "Edit(~/.claude/**)",
+   "Edit(~/.config/systemd/**)",
+   "Edit(~/.bashrc)",
+   "Edit(~/.profile)",
+   "Edit(/{{INSTALL_DIR}}/controller/.claude/**)",
+   "Edit(/{{INSTALL_DIR}}/controller/CLAUDE.md)",
+   "Edit(/{{INSTALL_DIR}}/core/config/secrets/**)",
+   "Edit(/{{INSTALL_DIR}}/core/data/**)",
+   "Edit(/{{INSTALL_DIR}}/machine/**)",
+   "Edit(/{{INSTALL_DIR}}/memory/data/**)"
+  ]
+ }
+}

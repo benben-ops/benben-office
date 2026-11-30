@@ -1,0 +1,83 @@
+<div x-data="{ tab: 'errors' }">
+  <div class="tabs">
+    <div class="tab" :class="{active: tab==='errors'}" @click="tab='errors'">Errors</div>
+    <div class="tab" :class="{active: tab==='warnings'}" @click="tab='warnings'">Warnings</div>
+  </div>
+
+  <div x-show="tab==='errors'" id="errors-pane"><div class="loading"><div class="spinner"></div></div></div>
+  <div x-show="tab==='warnings'" id="warnings-pane" x-cloak><div class="loading"><div class="spinner"></div></div></div>
+</div>
+
+<script>
+(async function () {
+  const L = window.LIDA;
+  try {
+    const res = await L.fetchJSON('/api/errors');
+
+    function statusBadge(s) {
+      if (!s) return '';
+      const v = s === 'OK' ? 'success' : s === 'WARN' || s === 'INFO' ? 'warning' : 'danger';
+      return L.badge(s, v);
+    }
+
+    if (res.errors.length) {
+      L.$('#errors-pane').innerHTML = `
+        <div class="card"><div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th>id</th><th>ts</th><th>code</th><th>status</th><th>resolved</th>
+            <th>detail</th><th>action</th><th>device</th><th>session</th><th>related</th>
+          </tr></thead>
+          <tbody>
+            ${res.errors.map(e => `
+              <tr ${(e.error_status === 'CRITICAL' || e.error_status === 'ERROR') ? 'class="error-row"' : e.error_status === 'WARN' ? 'class="warn-row"' : ''}>
+                <td class="cell-id">#${e.id}</td>
+                <td class="text-xs muted tnum" title="${L.escapeHtml(e.ts)}">${L.fmt(e.ts, 'rel')}</td>
+                <td><code class="text-xs">${L.escapeHtml(e.error_code || '')}</code></td>
+                <td>${statusBadge(e.error_status)}</td>
+                <td>${e.resolved ? '<span class="badge b-success">resolved</span>' : '<span class="badge b-warning">open</span>'}</td>
+                <td class="text-xs"><span title="${L.escapeHtml(e.error_detail || '')}">${L.truncate(e.error_detail, 60)}</span></td>
+                <td class="text-xs">${L.truncate(e.error_action, 40)}</td>
+                <td class="text-xs">${L.escapeHtml(e.device_id || '')}</td>
+                <td class="text-xs muted"><code>${L.truncate(e.cc_session_id, 12)}</code></td>
+                <td class="text-xs">${e.related_imprint_id ? `<a href="/imprints/${e.related_imprint_id}">#${e.related_imprint_id}</a>` : '<span class="dim">—</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        </div></div>
+      `;
+    } else {
+      L.$('#errors-pane').innerHTML = '<div class="empty"><div class="empty-icon">✓</div>Žiadne errors</div>';
+    }
+
+    if (res.warnings.length) {
+      L.$('#warnings-pane').innerHTML = `
+        <div class="card"><div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>id</th><th>ts</th><th>level</th><th>code</th><th>message</th><th>detail</th><th>related</th><th>resolved</th></tr></thead>
+          <tbody>
+            ${res.warnings.map(w => `
+              <tr>
+                <td class="cell-id">#${w.id}</td>
+                <td class="text-xs muted tnum">${L.fmt(w.ts, 'rel')}</td>
+                <td>${L.badge(w.level, w.level === 'INFO' ? 'info' : w.level === 'WARN' ? 'warning' : 'danger')}</td>
+                <td><code class="text-xs">${L.escapeHtml(w.code || '')}</code></td>
+                <td class="text-xs">${L.truncate(w.message, 80)}</td>
+                <td class="text-xs muted">${L.truncate(w.detail, 60)}</td>
+                <td class="text-xs">${w.related_imprint_id ? `<a href="/imprints/${w.related_imprint_id}">#${w.related_imprint_id}</a>` : '<span class="dim">—</span>'}</td>
+                <td>${w.resolved ? '<span class="badge b-success">resolved</span>' : '<span class="badge b-warning">open</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        </div></div>
+      `;
+    } else {
+      L.$('#warnings-pane').innerHTML = '<div class="empty"><div class="empty-icon">✓</div>Žiadne warnings</div>';
+    }
+  } catch (e) {
+    L.$('#errors-pane').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+})();
+</script>

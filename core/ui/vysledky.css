@@ -1,0 +1,78 @@
+/* Modul Výsledky a spoločné grafy (20. 11. 2026): ui/vysledky.js, ui/m/m_vysledky.js, ui/grafy.js.
+   Farby radov grafu (pevné poradie: prvý rad, druhý rad) sú overené na rozlíšiteľnosť aj pri poruche farbocitu a na kontrast
+   s podkladom karty – svetlá dvojica pre bielu kartu, tmavá pre tmavú kartu mobilu. Text nikdy nenesie farbu radu. */
+.vy, .str-grafy, .m-main { --vg-a: #6a4cf0; --vg-b: #d97706; --vg-nic: #9A93A8; --vg-os: #E0DCEE; }
+@media (prefers-color-scheme: dark) { .m-main { --vg-a: #8f7bf5; --vg-b: #c98420; --vg-nic: #a9a5be; --vg-os: #35314b; } }
+svg.vg { display:block; width:100%; height:48px; }
+svg.vg.vg-pasik { height:6px; margin: 6px 0 2px; }
+.vg-a { fill: var(--vg-a); background: var(--vg-a); }
+.vg-b { fill: var(--vg-b); background: var(--vg-b); }
+.vg-nic { fill: var(--vg-nic); }
+.vg-os { stroke: var(--vg-os); stroke-width: 1; }
+.vg-ciara { fill: none; stroke: var(--vg-a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vg-ciel { fill: transparent; }
+.vg-ciel:hover { fill: rgba(128,128,128,.16); }
+/* plná obrazovka */
+.vy { display:flex; flex-direction:column; gap: var(--s3); }
+.vy-bar { display:flex; flex-wrap:wrap; gap: var(--s4); align-items:center; }
+.vy-prep { display:flex; flex-wrap:wrap; gap: var(--s2); align-items:center; }
+.vy-prep small { color: var(--ink-3); font-size: var(--fs-xs); }
+.vy-h { font-weight:800; font-size: var(--fs-lg); margin-top: var(--s2); }
+.vy-h small { font-weight:400; font-size: var(--fs-xs); color: var(--ink-3); margin-left: var(--s2); }
+.vy-karty { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.vy-karta { background: var(--surface); border:1px solid var(--line); border-radius: var(--r-lg); padding: var(--s4); min-width:0; }
+.vy-karta.siroka { grid-column: 1 / -1; }
+.vy-nadpis { font-weight:800; margin-bottom: var(--s2); }
+.vy-hlava { display:flex; flex-wrap:wrap; gap: var(--s2, 8px) var(--s4, 16px); margin-bottom: var(--s2, 8px); }   /* náhradné hodnoty: mobil premenné rozostupov nemá (20. 11. 2026 – čísla sa zlievali) */
+.vy-hlava span { display:flex; flex-direction:column; min-width:0; }
+.vy-hlava small { font-size: 11px; color: var(--ink-3, var(--mut)); }
+.vy-hlava b { font-size: 20px; font-weight:800; font-variant-numeric: tabular-nums; }
+.vy-hlava b.vy-bez { font-size: 13px; font-weight:600; color: var(--ink-3, var(--mut)); }
+.vy-graf { margin: 4px 0; }
+.vy-leg { display:flex; gap: 12px; font-size: 11px; color: var(--ink-2, var(--mut)); margin-bottom: 4px; }
+.vy-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
+.vy-r { font-size: 13px; color: var(--ink-2, var(--fg)); overflow-wrap:anywhere; margin-top: 3px; }
+a.vy-r { display:block; color: var(--acc); }
+.vy-pozn { font-size: var(--fs-xs); color: var(--ink-3); margin-top: var(--s2); }
+.vy-warn { background: var(--surface); border:1px solid var(--p-high); border-left-width:4px; border-radius: var(--r-md); padding: var(--s3) var(--s4); font-size: var(--fs-sm); color: var(--ink-2); }
+.vy-sekcie { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s4); }
+.vy-sek { background: var(--surface); border:1px solid var(--line); border-radius: var(--r-md); padding: var(--s3) var(--s4); font-size: var(--fs-sm); color: var(--ink-2); min-width:0; overflow-wrap:anywhere; }
+.vy-sek b { display:block; color: var(--ink); margin-bottom: 2px; }
+/* druhá vrstva (krok 5): podrobnosti modulu a rozpad po ľuďoch */
+.vy-viac { display:block; margin-top: 6px; padding: 2px 0; font-size: 12px; font-weight:600; color: var(--ai, #6a4cf0); background:none; border:0; cursor:pointer; }
+.vy-viac:hover { text-decoration: underline; }
+@media (max-width: 900px) { .vy-karty, .vy-sekcie { grid-template-columns: minmax(0, 1fr); } }
+/* mobil */
+.vy-m-seg { position: static; }
+.vy-m-karta .vy-hlava { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }   /* štyri čísla vedľa seba, každé pod svojím popisom */
+.vy-m-karta .vy-hlava b { font-size: 18px; white-space: nowrap; }
+.vy-m-karta .vy-hlava b.vy-bez { font-size: 12px; white-space: normal; }
+.vy-m-viac { display:block; width:100%; min-height:44px; margin-top:6px; padding:0; text-align:left; font-size:14px; font-weight:600; color: var(--acc, #6a4cf0); background:none; border:0; border-top:1px solid var(--line, #e0dcee); }
+.vy-m-pod > .m-lbl { margin-left: 12px; }
+.vy-m-pod > .m-card { margin-left: 8px; }
+.vy-m-karta.vy-m-pat .vy-hlava { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 6px; }   /* päť čísel: dnes, 7, 30, 90 dní, celkom */
+.vy-m-karta.vy-m-pat .vy-hlava b { font-size: 15px; }
+.vy-m-meno { font-weight:700; font-size:15px; margin-bottom:2px; overflow-wrap:anywhere; }
+
+/* Denník automatizácií (27. 11. 2026) – dni zbalené, dnešok rozbalený; veľká obrazovka aj mobil */
+.vy-dennik { margin-top: var(--s4); }
+.vd { display:flex; flex-direction:column; gap: var(--s2); }
+.vd-den { background: var(--surface); border:1px solid var(--line); border-radius: var(--r-md); min-width:0; }
+.vd-den-h, .vd-skup-h { display:flex; flex-wrap:wrap; gap: var(--s2); align-items:baseline; padding: var(--s3) var(--s4); cursor:pointer; }
+.vd-den-h::before, .vd-skup-h::before { content:"▸"; color: var(--ink-3); }
+.vd-den-h[aria-expanded="true"]::before, .vd-skup-h[aria-expanded="true"]::before { content:"▾"; }
+.vd-den-h.zle b::after { content:" ⚠️"; }
+.vd-den-t { padding: 0 var(--s3) var(--s3); display:flex; flex-direction:column; gap: var(--s1); }
+.vd-skup { border:1px solid var(--line); border-radius: var(--r-sm); min-width:0; }
+.vd-skup.zle { border-color: var(--danger, #d33); }
+.vd-skup-h { padding: var(--s2) var(--s3); font-size: var(--fs-sm); }
+.vd-skup-t { padding: 0 var(--s3) var(--s2); }
+.vd-sub { color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap:anywhere; }
+.vd-pol { display:flex; flex-wrap:wrap; gap: var(--s2); font-size: var(--fs-xs); color: var(--ink-2); padding: 2px 0; border-top:1px dashed var(--line); overflow-wrap:anywhere; }
+.vd-pol.zle { color: var(--danger, #d33); }
+.vd-cas { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.vd-predmet { font-style: italic; }
+.vd-odkaz { color: var(--ink-3); }
+.vd-pozn { font-size: var(--fs-xs); color: var(--ink-3); padding: var(--s1) 0; }
+.vd-pata { display:flex; flex-direction:column; gap: var(--s2); margin-top: var(--s2); }
+.vd-den-t[hidden], .vd-skup-t[hidden] { display:none; }   /* zbalenie: display:flex vyššie by inak prebil atribút hidden */

@@ -1,0 +1,12 @@
+--- a/server.ts
++++ b/server.ts
+@@ -438,7 +438,8 @@
+     const { request_id, tool_name, description, input_preview } = params
+     pendingPermissions.set(request_id, { tool_name, description, input_preview })
+     const access = loadAccess()
+-    const text = `🔐 Permission: ${tool_name}`
++    // patch v2 (centrala/patches/telegram-0.0.7-permission-detail-v2.patch): popis už v prvej správe, See more = plný JSON vstupu
++    const text = `🔐 Permission: ${tool_name}\n${description}`
+     const keyboard = new InlineKeyboard()
+       .text('See more', `perm:more:${request_id}`)
+       .text('✅ Allow', `perm:allow:${request_id}`)

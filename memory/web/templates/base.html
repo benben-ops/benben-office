@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sk" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{TITLE}} · LIDA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/theme.css">
+<script src="/static/js/app.js"></script>
+<script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  (function() {
+    const saved = localStorage.getItem('lida-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+  })();
+</script>
+</head>
+<body>
+<div class="app" x-data="{ sidebarOpen: false }">
+
+  <aside class="sidebar" :class="{ open: sidebarOpen }">
+    <div class="brand">
+      <span class="logo">L</span>
+      <span>LIDA</span>
+    </div>
+    <nav class="nav">
+      <a href="/" class="nav-link" data-key="dashboard">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        Dashboard
+      </a>
+      <a href="/imprints" class="nav-link" data-key="imprints">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+        Záznamy
+      </a>
+      <a href="/sessions" class="nav-link" data-key="sessions">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Relácie
+      </a>
+      <a href="/patterns" class="nav-link" data-key="patterns">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 7h.01"/><path d="M3 4a1 1 0 0 1 1-1h6.41a1 1 0 0 1 .7.29l9.6 9.6a2 2 0 0 1 0 2.83l-6.59 6.59a2 2 0 0 1-2.83 0L4.29 13.41A2 2 0 0 1 3.7 12V4z"/></svg>
+        Vzory
+      </a>
+      <a href="/contexts" class="nav-link" data-key="contexts">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+        Kontexty
+      </a>
+      <a href="/errors" class="nav-link" data-key="errors">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Chyby
+      </a>
+      <a href="/mcp" class="nav-link" data-key="mcp">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        MCP Console
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn" onclick="window.LIDA.toggleTheme()" id="theme-btn" title="Prepnúť tému (T)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="theme-label">Light theme</span>
+      </button>
+      <div class="text-xs muted" style="padding: 0 0.5rem;">v1.0 · LIDA Console</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-toggle" @click="sidebarOpen = !sidebarOpen" aria-label="Menu">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <h1>{{TITLE}}</h1>
+      <span class="spacer"></span>
+      <span id="topbar-extra"></span>
+      <button class="btn btn-icon" onclick="window.LIDA.refresh()" title="Refresh (R)" aria-label="Refresh">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+    </header>
+    <div class="content">
+{{CONTENT}}
+    </div>
+  </main>
+</div>
+
+<div id="panel-overlay" class="panel-overlay" onclick="window.LIDA.closePanel()"></div>
+<aside id="side-panel" class="side-panel" role="dialog"></aside>
+
+<script>
+  document.querySelectorAll('.nav-link').forEach(a => {
+    if (a.dataset.key === '{{ACTIVE}}') a.classList.add('active');
+  });
+</script>
+</body>
+</html>

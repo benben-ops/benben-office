@@ -1,0 +1,22 @@
+# bez-instalacie.txt – testy, ktoré v čerstvej kópii bez nastavení inštalácie nemôžu prejsť (tests/run_tests.py ich preskočí).
+# Zápis: <modul>[.<Trieda>[.<test>]]   # dôvod.  V pôvodnej inštalácii (tests/fixtures) sa spúšťajú všetky.
+
+test_mail_rules.TMailRules                                          # príprava triedy kopíruje skripty susedného projektu webshopu
+test_mail_rules.TRegisterPocet                                      # porovnáva sa so zoznamom automatizácií inštalácie
+test_webshop_platby.TWebshopPlatby                                  # skutočné výpisy platieb (tests/fixtures) nie sú súčasťou kópie
+test_automatizacia.TAutomatizacia.test_beh_lifecycle                # zoznam automatizácií inštalácie
+test_automatizacia.TAutomatizacia.test_cli_beh_py                   # zoznam automatizácií inštalácie
+test_automatizacia.TAutomatizacia.test_ensure_idempotent_and_seed   # zoznam automatizácií inštalácie
+test_automatizacia.TAutomatizacia.test_manifest_handle              # zoznam automatizácií inštalácie
+test_automatizacia.TAutomatizacia.test_orchestrator_automation_run  # zoznam automatizácií inštalácie
+test_automatizacia.TAutomatizacia.test_prehlad_pocita_7_dni         # zoznam automatizácií inštalácie
+test_f0_integrity.T1Integrity.test_t1_6_backfill_on_prod_copy       # kópia ostrej databázy
+test_t0_baseline                                                    # kópia ostrej databázy
+test_f5a_engine_backup.T65Wal.test_t6_5_journal_mode_wal            # ostrá databáza
+test_f1_policy.T2Server.test_t2_8_server_policy_endpoint            # server nad kópiou ostrej databázy (nález N3 skúšky 0.18.11)
+test_f2_roles.T3Server.test_t3_6_server_roles_endpoint              # server nad kópiou ostrej databázy
+test_f3_cases.T4Server.test_t4_6_server_case_endpoints              # server nad kópiou ostrej databázy
+test_f4_chat_mcp.T5Server.test_t5_3_4_mcp_and_bearer                # server nad kópiou ostrej databázy
+test_f5b_guards.T5bServer                                           # spustenie servera potrebuje nastavenia inštalácie (config/settings.json)
+test_komunikacia_k1.TKomunikaciaK1.test_profily_office_format       # pôvodné profily mosta (data/charaktery/_most-original) nie sú súčasťou kópie
+test_most_prenos.TMostPrenos.test_stlpce_seed_a_profily             # pôvodné profily mosta nie sú súčasťou kópie

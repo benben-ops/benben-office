@@ -1,0 +1,146 @@
+{
+ "_popis": "Example of installation-specific defaults. Copy to local-defaults.json and fill in. Merged over APP_DEFAULTS in src/store/db.py at start.",
+ "reviews.to_addr": "shop@example.com",
+ "comm.groups": "{\"AUTO\": {\"clenovia_zdroj\": \"cases.auto\", \"kanaly\": [\"email\", \"tg\", \"chat\"], \"limit_den\": 40, \"cc_povinne\": [\"admin@example.com\"]}, \"INTERNE\": {\"clenovia\": [\"admin@example.com\"], \"kanaly\": [\"email\", \"tg\", \"chat\"], \"limit_den\": null}, \"SYSTEM\": {\"clenovia\": [\"shop@example.com\"], \"len_akcie\": [\"reviews\", \"mail_unread_tick\", \"reset_hesla\", \"notify_admin\"]}, \"JEDNORAZOVO\": {\"clenovia_zdroj\": \"comm.tickets\", \"limit_den\": 5}}",
+ "tg_kanal.token_file": "~/.config/office-local/osobny-bot.token",
+ "auth.allowed_origins": "office.local,office-pc.local,127.0.0.1,localhost",
+ "seed.admin_name": "Admin",
+ "seed.admin_email": "admin@example.com",
+ "ekonomika.app_dir": "/opt/office/office-economy/app",
+ "admin.cc_email": "admin@example.com",
+ "msg.mail_from_email": "admin@example.com",
+ "server.lan_hint": "http://office-pc.local:{port}/",
+ "_ui.language.popis": "Language of the installation: sk | en (default sk). It applies until a person picks another one with the SK / EN switch on the sign-in screen; that choice is remembered in the device (cookie lang) and with the account.",
+ "ui.language": "sk",
+ "_ai.jazyk_vystupov.popis": "Language in which AI writes texts for people (analysis, summaries, answers): sk | en. Empty = the language of the installation (ui.language). A draft reply to a contact follows the language of the incoming message unless the case instructions say otherwise. Instructions for AI stay Slovak.",
+ "ai.jazyk_vystupov": "",
+ "ui.me_name": "Admin",
+ "ui.me_init": "AD",
+ "admin.name_nom": "Alex",
+ "admin.name_dat": "Alexovi",
+ "admin.name_gen": "Alexa",
+ "admin.full_name": "Alex Example",
+ "reviews.sign": "Tím Example Shop",
+ "reviews.contact": "shop@example.com",
+ "reviews.shop_desc": "e-shopu Example Shop",
+ "org.name": "Example Company",
+ "media_gemini.env_file": "/opt/office/media/.env",
+ "archiv.projekt": "office-economy",
+ "hlas.server_json": "/opt/office/office-voice/config/server.json",
+ "hlas.nastroj": "",
+ "hlas.python": "",
+ "hlas.hlasy": [],
+ "mcp.register": "",
+ "mcp.stav": "",
+ "mcp.nastavenie_claude": "",
+ "webshop.default_config": {
+  "projekt_dir": "/opt/office/example-webshop",
+  "slug": "example-webshop",
+  "register": "/opt/office/office-control/config/projekty.json",
+  "ads_dir": "/opt/office/example-webshop/data/ads",
+  "payload_max": 20,
+  "web_projekty": {
+   "shop.example.com": "example-webshop"
+  },
+  "weby_obchodov": {
+   "shop.example.com": "shop"
+  },
+  "rady_objednavok": {
+   "RRRR000": "shop"
+  },
+  "platby_dir": "/opt/office/example-webshop/data/platby",
+  "pdftotext": "pdftotext"
+ },
+ "automatizacia": {
+  "_popis": "Inventory of automations of this installation (optional).",
+  "seed_file": "config/automatizacie-seed.example.json",
+  "seed_count": 0,
+  "seed_key_override": {},
+  "seed_zdroj_override": {},
+  "logy": {
+   "zaloha-db": [
+    "office-core/logs/db_backup.log",
+    86400
+   ]
+  },
+  "ekonomika_db": "office-economy/data/ekonomika_daily.db",
+  "projekty_json": "office-control/config/projekty.json",
+  "vlastnik_ekonomika": "office-economy"
+ },
+ "komunikacia_migracia": {
+  "_popis": "Known people for the first migration into Communication (optional).",
+  "known": {
+   "alex": {
+    "meno": "Alex Example",
+    "rola": "interny",
+    "charakter": null,
+    "emaily": [
+     "alex@example.com"
+    ]
+   }
+  },
+  "case_to_known": {
+   "alex@example.com": "alex"
+  },
+  "profil_podla_mena": {}
+ },
+ "mail_rules": [
+  {
+   "nazov": "objednavka-webshop",
+   "poradie": 30,
+   "rezim": "auto",
+   "handler": "webshop.objednavka",
+   "podmienky": {
+    "from_like": [
+     "shop@example.com"
+    ],
+    "subject_re": "objedn[áa]vka",
+    "max_age_days": 7
+   },
+   "register": {
+    "nazov": "Objednávka z webshopu → štatistika",
+    "spustac": "mail potvrdenia objednávky",
+    "kde": "služba mail_rules → mods/webshop",
+    "vlastnik": "webshop",
+    "kroky": [
+     "rozpoznať obchod + číslo",
+     "suma",
+     "zápis"
+    ],
+    "vystup": "štatistika objednávok (len zápis dát)"
+   }
+  }
+ ],
+ "admin.name_ins": "Alexom",
+ "server.public_base": "https://office.example.com",
+ "instalacia.nazov": "My Office",
+ "portal.dlazdice": [{"nazov": "Wiki", "ikona": "📚", "popis": "internal documentation", "url": "https://wiki.example.com/"}, {"nazov": "Monitoring", "ikona": "🖥️", "popis": "same machine, another port", "port": 3000, "cesta": "/", "modul": "core"}],
+ "server.app_base": "https://office.example.com",
+ "server.reset_path": "/?reset=",
+ "centrala.tmux_session": "",
+ "centrala.permissions_file": "",
+ "centrala.denied_log": "",
+ "centrala.docs_dir": "",
+ "centrala.setup_dir": "",
+ "centrala.upozornit_min": "10",
+ "_centrala.prihlasenie.popis": "centrala.prihlasenie_plati_do = date (YYYY-MM-DD) until which the sign-in of the controller is valid. The administrator writes it by hand once (the date cannot be read without opening a secret file, and the scan never does that). The screen Hardvér a systém then shows it and warns 7 days and 1 day ahead. Read only when centrala.tmux_session is set; empty = the screen says it cannot be determined.",
+ "centrala.prihlasenie_plati_do": "",
+ "auto.odosiela": "",
+ "auto.zapis": "",
+ "auto.preskumat": "",
+ "ai.platba": "",
+ "vysledky.ai_dopyty_dni": "400",
+ "vysledky.rozpad_po_ludoch": false,
+ "dokumenty.firmy": {"example": "Example Ltd", "sample": "Sample Trading Inc", "group": "group of companies"},
+ "projekty.register": "",
+ "projekty.popisy": "",
+ "projekty.panel": "",
+ "_stroj.popis": "Machine scan (screen Hardvér a systém, administrator only). stroj.priecinok = full path of the folder where the scan writes the profile and the daily files; empty = the scan is not set up (there is no substitute path). stroj.jednotky = names of the systemd user units of this installation that the scan watches (sluzba = the core service, casovace = the daily timers, zaloha = the timer of the database backup). The installer writes both keys (install/55-timers.sh). Optional: stroj.historia_dni (days of daily files kept, default 90) and stroj.prahy (thresholds; the screen lists the ones in force, e.g. teplota_c, aktualizacie_dni, restart_dni, prihlasenie_dni, disk_zaplnenie_dni = [60, 14]: estimated days until the disk is full, orange / red; certifikat_dni = [14, 3]: days until the certificate of the web expires, orange / red).",
+ "_stroj.overenie_zalohy.popis": "Weekly check of the database backup (scripts/zaloha_overenie.py, weekly timer written by install/55-timers.sh): the newest backup is opened READ-ONLY and the integrity check of the database runs; the backup is never changed. The result is in overenie-zalohy.json in the folder of the scans and one run in the Automation records; the screen shows it after the next scan (a check older than 8 days = orange, a failed check = red). It is not a restore test. No setting is needed.",
+ "_stroj.upozornenia.popis": "stroj.upozornenia = \"1\" / \"0\": after the daily scan (timer only) the administrator gets one message for every red row of the screen Hardvér a systém, by the same way as the other system messages of the service (notify.*). The key is deliberately NOT listed here with a value: a missing key means nothing is sent and the screen says the warnings are not set up; the installer (55-timers.sh) writes \"1\". stroj.upozornenia_limity = {\"ta_ista_vec_denne\": 1, \"spolu_denne\": 3} overrides the fixed defaults (the same thing once a day at most, three messages a day at most).",
+ "_stroj.overenie_verzii.popis": "stroj.overenie_verzii = \"1\" / \"0\": once a day after the daily scan (timer only) the versions of the installed programs Claude and bun are compared with the public lists of releases; the result is in verzie.json in the folder of the scans. Only a plain request to a fixed public address is sent - no parameters, no name or version of the installation, no data about it. The key is deliberately NOT listed here with a value: a missing key means nothing is checked and the screen says the check is not set up; the installer (55-timers.sh) writes \"1\". A newer version of the product itself is not checked. The same switch covers the certificate of the web: only when server.public_base is an https address, the daily check also opens an encrypted connection to that OWN address, reads the expiry date of the offered certificate and closes it - nothing is sent; the result is in certifikat.json and the screen shows the row \"Certifikát webu\" after the next scan (14 days or less = orange, 3 days or less = red). Without an https address in server.public_base nothing is connected and the row is not shown.",
+ "stroj.priecinok": "",
+ "stroj.jednotky": {"sluzba": "benben-office-core.service", "casovace": ["office-core-backup.timer", "office-mailbox-clean.timer", "office-machine-scan.timer"], "zaloha": "office-core-backup.timer"},
+ "_hlasenia.sekcie_popis": "Extra sections of the morning report (optional). Item: {\"kluc\": \"stock\", \"ikona\": \"📦\", \"nazov\": \"Stock\", \"rezim\": \"off\", \"za\": \"posta\"} - kluc = name of the status file <kluc>.json, rezim = off | daily | weekly, za = key of the section it follows (omit = last). An item with the key of a built-in section (posta, zalohy, infra) only renames it.",
+ "hlasenia.sekcie": []
+}

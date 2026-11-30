@@ -1,0 +1,189 @@
+/* Mobilné zobrazenie (plán plans/plan-mobilne-zobrazenie-v1-2026-11-17.md). Pravidlá: jeden stĺpec, nič za okrajom,
+   ovládač na dotyk ≥ 44 px, písmo ≥ 14 px (popisy 12 px), žiadne štýly v kóde – len triedy z tohto súboru. */
+:root{--bg:#f4f2fa;--fg:#1c1830;--mut:#625d78;--line:#e0dcee;--card:#fff;--acc:#6a4cf0;--acc-ink:#fff;--soft:#ece8fb;--ok:#1e8a5a;--bad:#b83a2e;--warn:#8f5a00;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--gl:max(12px,env(safe-area-inset-left,0px));--gr:max(12px,env(safe-area-inset-right,0px))}
+@media (prefers-color-scheme:dark){:root{--bg:#14121d;--fg:#eeeaf8;--mut:#a9a5be;--line:#35314b;--card:#1e1b2b;--acc:#a08cff;--acc-ink:#15131f;--soft:#2b2644;--ok:#5fd6a0;--bad:#ff8f80;--warn:#f0b956;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden}
+body.m-lock{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.m-app{display:flex;flex-direction:column;min-height:100dvh;max-width:720px;margin:0 auto}
+.m-top{display:flex;align-items:center;gap:10px;padding:calc(var(--top) + 8px) var(--gr) 8px var(--gl);min-height:calc(var(--top) + 60px);position:sticky;top:0;z-index:5;background:var(--bg)}
+.m-logo{width:28px;height:28px;border-radius:8px;flex:0 0 auto}
+.m-title{font-size:20px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-icon{flex:0 0 44px;width:44px;height:44px;border-radius:22px;background:var(--soft);display:grid;place-items:center;font-size:18px;font-weight:600}
+.m-icon.busy{opacity:.5}
+.m-main{flex:1;padding:0 var(--gr) calc(var(--bot) + 84px) var(--gl);outline:0}
+.m-nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px var(--gr) calc(var(--bot) + 4px) var(--gl);position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:720px;margin:0 auto}
+.m-nav button{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:600;color:var(--mut)}
+.m-nav button span{font-size:19px;line-height:1.1}
+.m-nav button.on{color:var(--acc)}
+.m-seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:0 0 10px;position:sticky;top:calc(var(--top) + 60px);z-index:4}
+.m-seg button{flex:1;min-height:44px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut)}
+.m-seg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.m-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.m-row{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.m-row.unread{border-left:5px solid var(--acc)}
+.m-row-btn{display:block;width:100%;text-align:left;padding:10px 12px;min-height:64px}
+.m-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut)}
+.m-meta span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-meta span:last-child{flex:0 0 auto}
+.m-subj{font-size:15px;font-weight:600;margin:2px 0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.m-row.unread .m-subj{font-weight:700}
+.m-snip{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--acc);margin-right:6px}
+.m-chip.do{color:var(--warn)}.m-chip.wait{color:var(--mut)}.m-chip.ok{color:var(--ok)}
+.m-acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+.m-btn{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;font-weight:600;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-btn.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.m-btn.danger{color:var(--bad)}
+.m-btn.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
+.m-btn.wide{flex:0 0 100%}
+.m-empty{color:var(--mut);text-align:center;padding:48px 12px;font-size:15px}
+.m-more{margin:10px 0 0}
+.m-lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:14px 4px 6px}
+.m-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.m-ai{background:var(--soft);border:1px dashed var(--acc);border-radius:14px;padding:10px 12px;font-size:14px}
+.m-ai b{display:block;margin-bottom:2px}
+.m-link{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:52px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:16px;font-weight:600;text-align:left;text-decoration:none;color:inherit;margin:0 0 8px}
+.m-link small{font-size:13px;font-weight:400;color:var(--mut)}
+.m-detail{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+.m-detail-body{flex:1;min-height:0;overflow-y:auto;padding:0 var(--gr) 12px var(--gl);display:flex;flex-direction:column;gap:10px}
+.m-h{font-size:19px;font-weight:700;margin:0;overflow-wrap:anywhere}
+.m-sub{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.m-text{font-family:inherit;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.m-foot{display:flex;gap:6px;padding:8px var(--gr) calc(var(--bot) + 8px) var(--gl);border-top:1px solid var(--line);background:var(--card)}
+.m-toast{position:fixed;left:50%;bottom:calc(var(--bot) + 76px);transform:translateX(-50%);z-index:30;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100vw - 32px);text-align:center}
+.m-seg.three button{font-size:13px}
+.m-seg.four button{font-size:13px;min-width:0;padding:0 2px;white-space:nowrap}
+.m-row.late{border-left:5px solid var(--warn)}
+.m-to{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.m-field{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;font-size:16px;padding:10px 12px;min-height:44px}
+textarea.m-field{flex:1;min-height:240px;line-height:1.45;resize:none}
+.m-lang{display:flex;align-items:center;gap:4px}
+.m-lang a{display:inline-block;min-width:48px;padding:10px 12px;border-radius:10px;color:var(--mut);font-weight:600;text-align:center;text-decoration:none}
+.m-lang a.on{background:var(--soft);color:var(--acc)}
+.m-flabel{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:2px 4px -4px}
+/* Odkaz Portál: brána ho vkladá s titulkom „Portál“, aplikácia (m.js) s atribútom data-portal – titulok odkazu aplikácie sa prekladá (22. 11. 2026). */
+/* 18. 11. 2026 (Bohuslav, TG): plávajúce tlačidlá Portál (vkladá brána) a Správy (msgwidget) prekrývali spodnú ponuku →
+   v mobilnom zobrazení sú hore v hornej lište vpravo; lišta im vyhradí miesto len vtedy, keď na stránke naozaj sú. Plná verzia bez zmeny. */
+body{--fe:max(calc((100vw - 720px) / 2),0px)}
+body:has(>.msgw){--fx1:52px}
+body:has(>:is(a[title="Portál"],a[data-portal])){--fx2:52px}
+.m-app>.m-top{padding-right:calc(var(--gr) + var(--fx1,0px) + var(--fx2,0px))}
+body>.msgw{top:calc(var(--top) + 8px)!important;bottom:auto!important;right:calc(var(--fe) + var(--gr))!important;z-index:7!important}
+body>.msgw .msgw-btn{width:44px!important;height:44px!important;font-size:19px!important;box-shadow:none!important}
+body>:is(a[title="Portál"],a[data-portal]){top:calc(var(--top) + 8px)!important;bottom:auto!important;left:auto!important;right:calc(var(--fe) + var(--gr) + var(--fx1,0px))!important;width:44px!important;height:44px!important;font-size:19px!important;box-shadow:none!important;z-index:7!important}
+@media (min-width:641px){body>.msgw .msgw-panel{top:52px!important;bottom:auto!important}}
+body.m-lock>:is(a[title="Portál"],a[data-portal]),body.m-lock>.msgw:not(:has(.msgw-open)){display:none!important}
+
+/* 18. 11. 2026 – Úlohy, Kalendár, Prípady (plans/plan-mobilne-zobrazenie-krok-ulohy-kalendar-pripady-v1-2026-11-18.md) */
+.m-task{display:flex;align-items:stretch}
+.m-task .m-row-btn{flex:1;min-width:0;padding-left:2px}
+.m-check{flex:0 0 52px;display:grid;place-items:center}
+.m-check span{width:28px;height:28px;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;font-size:16px;font-weight:700;line-height:1}
+.m-check.on span{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.m-row.done .m-subj{text-decoration:line-through;color:var(--mut);font-weight:500}
+.m-row.event{border-left:5px solid var(--acc)}
+.m-lbl.warn{color:var(--warn)}
+.m-lbl.now{color:var(--acc)}
+.m-undo{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--acc);border-radius:14px;padding:6px 6px 6px 12px;margin:0 0 10px;font-size:14px;font-weight:600}
+.m-undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-undo .m-btn{flex:0 0 auto;padding:0 12px}
+.m-acts.flat{padding:0}
+textarea.m-field.short{flex:0 0 auto;min-height:120px}
+.m-row-txt{padding:10px 12px 8px}
+.m-wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.m-msgs{display:flex;flex-direction:column;gap:8px}
+.m-msg .m-text{font-size:14px;margin-top:4px}
+.m-pad{padding:10px 4px 0}
+.m-detail-body>.m-row{flex-shrink:0}
+.m-detail-body>.m-btn,.m-detail-body>input.m-field{flex:0 0 auto}   /* 19. 11. 2026: tlačidlo a pole priamo v stĺpci detailu sa nerozťahujú na výšku (obrazovka AI motor) */
+
+/* 18. 11. 2026 – Správy, Skupiny, Nastavenia (plans/plan-mobilne-zobrazenie-krok-spravy-skupiny-nastavenia-v1-2026-11-18.md) */
+.m-icon.m-msgb{position:relative}
+.m-icon.m-msgb.on{background:var(--acc);color:var(--acc-ink)}
+.m-badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+@media (prefers-color-scheme:dark){.m-badge{color:#15131f}}
+/* vlastná obrazovka Správ nahrádza v /m plávajúce okno správ (inak by boli v hornej lište dve tlačidlá 💬) */
+body.m-ma-spravy>.msgw{display:none!important}
+body.m-ma-spravy:has(>.msgw){--fx1:0px}
+@media (max-width:379px){.m-app>.m-top{gap:6px}}
+.m-detail-body.m-chat{gap:6px;padding-top:4px}
+.m-day{align-self:center;flex-shrink:0;font-size:12px;font-weight:600;color:var(--mut);background:var(--soft);border-radius:99px;padding:2px 12px;margin:6px 0 2px}
+.m-bub{align-self:flex-start;flex-shrink:0;max-width:88%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:7px 11px;font-size:15px;line-height:1.4}
+.m-bub.out{align-self:flex-end;background:var(--soft);border-color:var(--soft);border-radius:14px 14px 4px 14px}
+.m-bub.tg{border-color:var(--acc)}
+.m-bub-m{font-size:12px;color:var(--mut);margin-bottom:2px;overflow-wrap:anywhere}
+.m-att{display:block;font-size:14px;font-weight:600;color:var(--acc);padding:8px 0 2px;overflow-wrap:anywhere}
+.m-sys{align-self:flex-end;flex-shrink:0;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;font-size:12px;color:var(--mut);text-align:right}
+.m-sys span{min-width:0;overflow-wrap:anywhere}
+.m-sys .m-btn{flex:0 0 auto;padding:0 12px}
+.m-mailrow{align-self:stretch;flex-shrink:0;border:1px dashed var(--line);border-radius:12px;background:var(--card)}
+.m-mail-h{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:0 10px;font-size:13px;text-align:left}
+.m-mail-h span:first-child{flex:0 0 auto}
+.m-mail-s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-mail-t{flex:0 0 auto;font-size:12px;color:var(--mut)}
+.m-mail-x{display:flex;flex-direction:column;gap:6px;padding:0 10px 10px}
+.m-mail-x .m-text{font-size:14px}
+.m-foot.m-comp{flex-direction:column;gap:6px}
+.m-comp .m-seg{position:static;margin:0}
+.m-comp .m-seg button{flex:1 1 auto;min-width:0;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-comp-row{display:flex;align-items:flex-end;gap:6px}
+textarea.m-field.m-ta{flex:1;min-width:0;min-height:44px;height:68px;resize:none}
+.m-btn.m-send{flex:0 0 auto;padding:0 14px}
+.m-hint{font-size:13px;line-height:1.35;color:var(--mut);overflow-wrap:anywhere;max-height:30vh;overflow-y:auto}
+.m-hint .m-acts{margin-top:6px}
+.m-zamok{color:var(--bad);font-weight:600}
+body:has(.m-chat) .m-toast{bottom:auto;top:calc(var(--top) + 64px)}   /* vo vlákne hlásenie hore – dole by zakrylo pole správy a tlačidlá */
+.m-back{margin:0 0 4px}
+.m-gap{margin-top:10px}
+.m-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;font-size:15px}
+.m-kv span{color:var(--mut);font-size:14px;flex:0 1 auto}
+.m-kv b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.m-kv b .m-chip{margin-right:0}
+.m-kv.m-kto b{flex:0 0 auto;max-width:55%}.m-kv.m-kto b .m-chip{white-space:nowrap}   /* kroky S1/S2: štítok „kto to robí“ sa nezalamuje */
+.m-zn{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.m-zn.late .m-subj{color:var(--warn)}
+.m-zn-t{flex:1;min-width:0}
+.m-zn .m-btn{flex:0 0 auto;padding:0 12px}
+/* Centrála krok 3 (19. 11. 2026): časť „Zapnutie centrály“ v karte Centrála (m_centrala_zapnutie.js) */
+.m-cz-r{padding:8px 0;border-top:1px solid var(--line)}
+.m-cen-veta{font-size:16px;font-weight:700;line-height:1.4;margin:2px 0 6px;padding-left:10px;border-left:4px solid var(--mut);overflow-wrap:anywhere}   /* 19. 11. 2026: jeden jasný stav navrchu karty Centrála */
+.m-cen-veta.ok{border-left-color:var(--ok)}.m-cen-veta.pozor,.m-cen-veta.neviem{border-left-color:var(--warn)}
+.m-cen-dalej{font-size:14px;line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
+.m-cz-kod{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-family:monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;max-height:220px;overflow:auto}
+.m-cz-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.m-cz-check input{width:22px;height:22px;flex:0 0 auto}
+.m-cz .m-field{margin:6px 0}
+/* Návrhy automatiky (19. 11. 2026): karta „Automatika skupiny“ (m_skupiny_auto.js) a karta „Návrhy“ navrchu Pošty (m_navrhy.js) */
+.m-na{margin:10px 0}
+.m-na .m-lbl{margin:0 0 6px}
+.m-na .m-sub{margin-top:4px}
+.m-veta{font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.m-na-box{margin-top:10px;padding:10px;border:1px dashed var(--acc);border-radius:12px;background:var(--soft)}
+.m-na-preco{display:block;width:100%;min-height:44px;text-align:left;font-size:14px;font-weight:600;color:var(--acc)}
+.m-nv{background:var(--card);border:1px solid var(--acc);border-radius:14px;margin:0 0 10px;overflow:hidden}
+.m-nv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 12px;font-size:15px;font-weight:700;text-align:left}
+.m-nv-h small{font-size:14px;font-weight:400;color:var(--mut)}
+.m-nv-i{padding:10px 12px;border-top:1px solid var(--line)}
+.m-nv-i .m-sub{margin-top:4px}
+.m-nv-i>.m-acts{margin-top:8px}
+/* Hardvér a systém (19. 11. 2026, m_stroj.js): veta stavu, riadky kariet, štítok červeného stavu */
+.m-str-veta{font-size:16px;font-weight:700;line-height:1.4;margin:2px 0 6px;padding-left:10px;border-left:4px solid var(--mut);overflow-wrap:anywhere}
+.m-str-veta.ok{border-left-color:var(--ok)}.m-str-veta.pozor{border-left-color:var(--warn)}.m-str-veta.zle{border-left-color:var(--bad)}
+.m-str-akcia{padding:10px 0 0}.m-str-chyba{border-left:4px solid var(--warn);margin-top:10px}
+.m-str-r{padding:8px 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}.m-str-r:first-child{border-top:0;padding-top:0}
+.m-str-n{color:var(--mut);font-size:13px}.m-str-hod{font-size:15px;font-weight:600;overflow-wrap:anywhere}.m-str-hod.sivy{color:var(--mut);font-weight:500}
+.m-str-hod .m-chip{margin:0 0 0 4px;white-space:nowrap}.m-chip.zle{color:var(--bad)}
+/* Hardvér a systém – kroky 7 a 8 plánu v2 (19. 11. 2026): „Čo treba spraviť“, príkaz na skopírovanie, zmeny na stroji */
+.m-str-uk{padding-left:10px;border-left:4px solid var(--warn)}.m-str-uk.zle{border-left-color:var(--bad)}.m-str-uk.novsia{border-left-color:var(--mut)}.m-str-uk:first-child{padding-top:8px}
+.m-str-prikaz{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px}
+.m-str-kod{flex:1 1 180px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all}
+.m-str-zm{font-size:14px;overflow-wrap:anywhere;padding-top:2px}
+/* Hardvér a systém – analýza aktualizácií (20. 11. 2026): pevné hodnoty, žiadne premenné. */
+.m-str-an-p{margin-top:8px}.m-str-an-v{margin-top:12px}
+.m-str-an-sk summary{font-size:15px;font-weight:600;min-height:36px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none}
+.m-str-an-sk summary::-webkit-details-marker{display:none}.m-str-an-sk summary::before{content:'▸';opacity:.6}.m-str-an-sk[open] summary::before{content:'▾'}
+.m-str-an-b{font-size:13px;line-height:1.45;padding:4px 0 4px 14px;overflow-wrap:anywhere}

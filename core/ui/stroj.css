@@ -1,0 +1,44 @@
+/* Hardvér a systém – doplnky obrazovky a stav na dlaždici Portálu (19. 11. 2026, kroky 7 a 8 plánu v2).
+   Základné triedy obrazovky (.str-zhr, .str-r, .str-st…) sú v styles.css; tento súbor nesie len nové časti:
+   „Čo treba spraviť“ (.str-uk*), príkaz na skopírovanie (.str-prikaz*), miesto pre novšiu verziu (.str-novsia), zmeny na stroji (.str-zm*)
+   a značku stavu na dlaždici Portálu (.p-stav*). Stav má vždy text aj značku, nie len farbu. */
+.str-uk { padding: 9px 0 9px 12px; border-top: 1px solid var(--line); border-left: 4px solid var(--p-high); min-width: 0; }
+.str-h + .str-uk { border-top: 0; }
+.str-uk-zle { border-left-color: var(--p-crit); }
+.str-uk-novsia { border-left-color: var(--ink-3); }
+.str-uk-co { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.str-nic { font-size: 15px; font-weight: 600; }
+.str-prikaz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+.str-prikaz code { flex: 1 1 220px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-3); font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: all; }
+.str-kopia { min-height: 36px; white-space: nowrap; }
+.str-novsia { color: var(--ink-2); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+.str-pozn { color: var(--ink-3); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+.str-zm { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; min-width: 0; }
+.str-h + .str-zm { border-top: 0; }
+.str-zm-cas { color: var(--ink-2); font-size: 13px; }
+.str-zm ul { margin: 2px 0 0 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.portal-tile .p-tx .p-stav { font-weight: 700; color: var(--ink-2); white-space: normal; }
+.portal-tile .p-tx .p-stav-ok { color: #1e7a4f; }
+.portal-tile .p-tx .p-stav-pozor { color: #b34d00; }
+.portal-tile .p-tx .p-stav-zle { color: #c0282d; }
+/* Krok 13 plánu v2 (20. 11. 2026): karta „Vývoj za 14 a 90 dní“ – tri malé grafy vedľa seba, na úzkej obrazovke pod sebou.
+   Kresbu a farby radov nesie ui/vysledky.css (svg.vg, .vg-*, .vy-graf); tu je len rozloženie. */
+.str-g-okno { padding: 8px 0; border-top: 1px solid var(--line); min-width: 0; }
+.str-h + .str-g-okno { border-top: 0; padding-top: 0; }
+.str-g-h { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.str-g-h .str-veta { font-weight: 400; }
+.str-g-rad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; }
+.str-g { min-width: 0; }
+.str-g-n { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .str-g-rad { grid-template-columns: minmax(0, 1fr); } }
+/* Analýza aktualizácií systému (20. 11. 2026): rozbaliteľné skupiny balíkov a odstupy tlačidiel v karte. */
+.str-an .str-akcia { margin: 6px 0 8px; }
+.str-an .str-zhr { margin: 4px 0 8px; }
+.str-an-pri { margin: 8px 0 0; }
+.str-an-sk { padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.str-an-sk summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; }
+.str-an-sk summary::before { content: '▸'; color: var(--ink-3); }
+.str-an-sk[open] summary::before { content: '▾'; }
+.str-an-sk summary::-webkit-details-marker { display: none; }
+.str-an-sk code { font-size: 13px; }
+.str-an-tg { margin-top: 10px; }

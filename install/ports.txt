@@ -1,0 +1,2 @@
+# Ports used by BenBen Office (checked by 01-analyze.sh). One per line: <port> <part> <purpose>
+8770 core web application (local address only by default)

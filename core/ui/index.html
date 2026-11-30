@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Email-Tasks V6 — AI Inbox</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="stroj.css">
+  <link rel="stylesheet" href="vysledky.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- COMMAND BAR -->
+    <header class="bar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menu" title="Menu">☰</button>
+      <div class="brand">
+        <img class="logo" src="/assets/logo.png" alt="logo" width="38" height="38">
+        <div>
+          <div class="name">Email-Tasks <span>V6</span> <span class="tag">AI</span></div>
+        </div>
+      </div>
+      <div class="cmd">
+        <span class="ai-spark">🔍</span>
+        <input type="text" id="searchInput" placeholder="Hľadaj vo všetkých priečinkoch… (odosielateľ, adresát, predmet, text, @doména)" data-i18n-attr="placeholder">
+        <span class="kbd">⌘K</span>
+      </div>
+      <div class="bar-right">
+        <a class="btn btn-ghost btn-sm" href="/portal" title="Portál – rozcestník: časti aplikácie, moduly a pridelené aplikácie" data-i18n-attr="title" data-i18n>🏠 Portál</a>
+        <button class="btn btn-ghost btn-sm" id="fetchBtn" data-i18n>⬇ Stiahni poštu</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" title="Odhlásiť sa" data-i18n-attr="title" data-i18n>⎋ Odhlásiť</button>
+        <div class="avatar" id="avatar" title="">BV</div>
+      </div>
+    </header>
+    <div class="patchwork"></div>
+
+    <!-- 3 ZÓNY -->
+    <div class="body">
+
+      <!-- ĽAVÝ RAIL -->
+      <aside class="rail">
+        <div class="rail-section">
+          <h4 data-i18n>Pohľady</h4>
+          <div id="nav"></div>
+        </div>
+        <div class="rail-section">
+          <h4 data-i18n>Účty</h4>
+          <div id="accounts"></div>
+        </div>
+        <div class="rail-section">
+          <h4 data-i18n>Prípady</h4>
+          <div id="cases-mini"></div>
+        </div>
+      </aside>
+
+      <div class="rail-backdrop" id="railBackdrop"></div>
+
+      <!-- STRED -->
+      <main class="center" id="center"></main>
+
+      <!-- PRAVÝ COPILOT -->
+      <aside class="copilot" id="copilot">
+        <div class="cop-head">
+          <div class="ht">✦ AI Copilot</div>
+          <div class="hs" data-i18n>Analyzujem…</div>
+        </div>
+        <div class="cop-body"></div>
+      </aside>
+
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="mailModal"></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="/assets/i18n.js" data-oblasti="ui_kostra,ui_posta,ui_posta_hromadne,ui_ulohy_pripady,ui_spravy_komunikacia,ui_komunikacia_osoby,ui_skupiny_mailov,ui_pravidla_pouzivatelia,ui_nastavenia_ai_motor,ui_centrala,ui_stroj_vysledky_hlasenia,ui_projekty_dokumenty_automatizacia"></script>   <!-- jazyková vrstva (22. 11. 2026): Tx(), Txn(), I18N – pred všetkými súbormi obrazovky; slovníky všetkých oblastí plnej verzie (krok 2a) -->
+  <script src="m_ponuka.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="app_moduly.js"></script>   <!-- krok 12b (16. 11. 2026): app.js rozdelený na časti bez zmeny logiky – poradie načítania je záväzné -->
+  <script src="app_pohlady.js"></script>
+  <script src="app_nastavenia.js"></script>
+  <script src="app_pripady.js"></script>
+  <script src="app_mail.js"></script>
+  <script src="app_asistent.js"></script>
+  <script src="app_start.js"></script>
+  <script src="policy.js"></script>
+  <script src="roles.js"></script>
+  <script src="centrala.js"></script>   <!-- Centrála (18. 11. 2026): Nastavenia › Centrála (správca, len na čítanie) -->
+  <script src="centrala_pohlad.js"></script>   <!-- Centrála (19. 11. 2026): vlastná položka v menu, pohľad a stav navrchu karty (správca) -->
+  <script src="centrala_zapnutie.js"></script>   <!-- Centrála krok 3 (19. 11. 2026): časť „Zapnutie centrály“ (správca) -->
+  <script src="stroj.js"></script>   <!-- Hardvér a systém (19. 11. 2026): stav tohto počítača, „Skenovať teraz“ (správca) -->
+  <script src="ai_motor.js"></script>   <!-- AI motor (17. 11. 2026): Nastavenia › AI motor (správca) -->
+  <script src="users.js"></script>   <!-- F22 (8. 11. 2026): Nastavenia › Používatelia (admin): zoznam + zmazať -->
+  <script src="cases.js"></script>
+  <script src="messages.js"></script>
+  <script src="sent.js"></script>
+  <script src="hladanie.js"></script>   <!-- 25. 11. 2026: hľadanie vo všetkých priečinkoch, výsledok po sekciách; „Otvoriť“ / „Otvoriť všetky“ v Prípadoch (GET /api/hladaj) -->
+  <script src="tokens.js"></script>
+  <script src="counts.js"></script>   <!-- F1 (5. 11. 2026): počítadlá menu, definície sekcií, ✔ Hotovo -->
+  <script src="bulk.js"></script>   <!-- F2 (5. 11. 2026): výber položiek, hromadné akcie, Späť (maily, drafty, Archív/Kôš) -->
+  <script src="bulk_cases.js"></script>   <!-- F2: Prípady filter/triedenie/výber + detail prípadu hromadne -->
+  <script src="bulk_tasks.js"></script>   <!-- F2: Úlohy — Hotové, výber, hromadne, AI-auto, odkaz na mail -->
+  <script src="audit.js"></script>   <!-- F2: Nastavenia › Audit (posledných 50 mutácií, vrátiť) -->
+  <script src="groups.js"></script>   <!-- F3 (5. 11. 2026): 🧩 Skupiny — automatické skupiny mailov (zoznam, editor, chip, zoskupenie v Triage) -->
+  <script src="flow.js"></script>   <!-- F4 (5. 11. 2026): lehota „čaká sa", Vyriešené vs. akcie, 📅 udalosť z akcie prípadu -->
+  <script src="groups_auto.js"></script>   <!-- F5a/F5c (5. 11. 2026): celá skupina klikom + automatika skupiny (náhľad, výnimky, Späť) -->
+  <script src="groups_suggest.js"></script>
+  <script src="navrhy_karta.js"></script>   <!-- 19. 11. 2026: karta „Návrhy (N)“ nad zoznamom Triage (návrhy skupín a odosielateľov; len návrh, nič bez potvrdenia) -->
+  <script src="reports.js"></script>   <!-- F1 ranný súhrn (6. 11. 2026): 🌅 Hlásenia — stránka, prepínače v Moduloch, blok v Upozorneniach -->   <!-- F5b (5. 11. 2026): odporúčanie pre skupinu (heuristika z histórie, len návrh) -->
+  <script src="automatizacia.js"></script>   <!-- A1 (9. 11. 2026): 🤖 AUTOMATIZÁCIA — prehľad podľa zdroja, tok, história, pravidlá pošty (src/mods/automatizacia) -->
+  <script src="dokumenty.js"></script>   <!-- modul Dokumenty (18. 11. 2026): 📎 archív dokladov — zoznam, detail, nový doklad, súbory (src/mods/dokumenty) -->
+  <script src="grafy.js"></script>   <!-- spoločné kreslenie malých grafov bez knižnice (20. 11. 2026) -->
+  <script src="vysledky.js"></script>   <!-- modul Výsledky (20. 11. 2026): 📊 čo kancelária spravila – Moje / Systém (src/mods/vysledky) -->
+  <script src="mcp.js"></script>   <!-- modul MCP (26. 11. 2026): 🔌 MCP pripojenia inštalácie a ich stav, len správca (src/mods/mcp) -->
+  <script src="projekty.js"></script>   <!-- modul Projekty (19. 11. 2026): 🧭 zoznam projektov, filtre podľa stavu, detail, stav centrály (src/mods/projekty) -->
+  <script src="komunikacia.js"></script>   <!-- menu Komunikácia v1 (16. 11. 2026): 💬 Komunikácia — osoby, profily, poistka (len správca) -->
+  <script src="komunikacia_prilohy.js"></script>   <!-- Komunikácia v2 krok 4 (16. 11. 2026): karta osoby — tabuľka „Prílohy podľa typu“ -->
+  <script src="komunikacia_osoba.js"></script>   <!-- Komunikácia v2 krok 6 (16. 11. 2026): karta osoby — cieľ, oneskorenie, kontext, limit za hodinu; nová osoba -->
+  <script src="komunikacia_kanaly.js"></script>   <!-- Komunikácia v2 krok 8 (16. 11. 2026): záložka Kanály — boty, Telegram skupiny a ich členovia -->
+  <script src="komunikacia_skupiny.js"></script>   <!-- Komunikácia v2 krok 8b (16. 11. 2026): záložka Skupiny — pravidlá skupín a ich členovia -->
+  <script src="settings_fold.js"></script>   <!-- F3 firewall/UX (11. 11. 2026): Nastavenia — sekcie predvolene zbalené, stav v localStorage -->
+</body>
+</html>

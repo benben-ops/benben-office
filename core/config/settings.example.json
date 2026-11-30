@@ -1,0 +1,23 @@
+{
+  "db_path": "data/emailtasks.db",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8770,
+    "_host_note": "127.0.0.1 = len tento počítač (bezpečná predvolená hodnota) – nemeň ju: služba sama nešifruje. Prístup odinakiaľ = verejné meno s certifikátom na webovom serveri pred službou, ktorý nastaví správca systému skriptom install/sys01-system.sh (INSTALL.md, kroky C3 a C11); služba ostáva na 127.0.0.1.",
+    "_host_note_en": "127.0.0.1 = this machine only (safe default) – do not change it: the service itself does not encrypt. Access from elsewhere = a public name with a certificate on the web server in front of the service, set up by the system administrator with the script install/sys01-system.sh (INSTALL.md, steps C3 and C11); the service stays on 127.0.0.1."
+  },
+  "sync": {
+    "fetch_body_max_chars": 4000,
+    "snippet_chars": 180,
+    "_note": "window_days a triage.cap_per_run sú v DB nastaveniach (editovateľné v UI Settings)",
+    "_note_en": "window_days and triage.cap_per_run are in the DB settings (editable in Settings in the application)"
+  },
+  "ai": {
+    "_engine_note": "engine = celá cesta k programu Claude a -p (napr. /opt/office/user/.local/bin/claude -p). Inštalátor (install/20-core.sh) ju zapíše sám, keď program nájde. Prázdne = AI motor nie je nastavený: každá úloha AI skončí jasnou chybou, nič iné sa neskúša.",
+    "_engine_note_en": "engine = the full path to the program Claude and -p (for example /opt/office/user/.local/bin/claude -p). The installer (install/20-core.sh) writes it itself when it finds the program. Empty = the AI engine is not set: every AI task ends with a clear error, nothing else is tried.",
+    "engine": "",
+    "model": "sonnet",
+    "timeout_sec": 120,
+    "batch_size": 15
+  }
+}

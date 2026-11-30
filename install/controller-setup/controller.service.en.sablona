@@ -1,0 +1,34 @@
+# controller.service.en.sablona – TEMPLATE of the systemd user service for the Controller (installed as benben-office-controller.service) (no administrator rights).
+# English twin of controller.service.sablona: “zapni-centralu.sh --priprav” uses it in an installation with ui.language = en; the [Unit],
+# [Service] and [Install] parts are the same in both templates – only these comments differ.
+# The {{…}} places are filled in by “zapni-centralu.sh --priprav”, which saves the finished file into ~/.config/systemd/user/.
+#   {{SETUP_DIR}}   the folder that holds start-controller.sh
+#
+# The service only starts a tmux session and ends (Type=oneshot + RemainAfterExit); stopping the service ends the session.
+# The state “active” therefore means “the session was started”, not “the program in it is still running” – whether it runs is shown by
+# the card Settings › Controller in the application and by the command  start-controller.sh --check.
+#
+# Running without a signed-in user (after a server restart): user services start by themselves only when the account has
+# “lingering” turned on. It is turned on ONCE by the system administrator, not by the Controller and not by this package:
+#     sudo loginctl enable-linger <service account>
+# Check without administrator rights:  loginctl show-user "$USER" -p Linger     (Linger=yes is expected)
+#
+# Network: user services cannot wait for the network through systemd; start-controller.sh waits for it (at most 5 minutes).
+# Memory: tmux for this account must be started by this service only (no other tmux session of the same account may run earlier),
+# otherwise the program runs outside this service and the memory limit below does not apply to it.
+
+[Unit]
+Description=BenBen Office controller (Claude Code in tmux with the Telegram channel)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart="{{SETUP_DIR}}/start-controller.sh"
+ExecStop="{{SETUP_DIR}}/start-controller.sh" --stop
+TimeoutStartSec=420
+# Optional memory safeguard (uncomment and set to suit the server; needs cgroup v2 with memory delegated to user services):
+#MemoryHigh=1200M
+#MemoryMax=1500M
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,331 @@
+{
+ "_popis": "Test settings of a fresh copy (fictional data). Used by src/store/db.py when tests run.",
+ "reviews.to_addr": "user_660bd@example-trade.example",
+ "comm.groups": "{\"AUTO\": {\"clenovia_zdroj\": \"cases.auto\", \"kanaly\": [\"email\", \"tg\", \"chat\"], \"limit_den\": 40, \"cc_povinne\": [\"user_c5fea@gmail.com\"]}, \"INTERNE\": {\"clenovia\": [\"user_c5fea@gmail.com\", \"user_75991@example-trade.example\", \"user_23f3c@example-trade.example\", \"user_1bfc8@example-org.example\", \"user_418b4@example-shop.example\"], \"kanaly\": [\"email\", \"tg\", \"chat\"], \"limit_den\": null}, \"SYSTEM\": {\"clenovia\": [\"user_660bd@example-trade.example\"], \"len_akcie\": [\"reviews\", \"mail_unread_tick\", \"reset_hesla\", \"notify_admin\"]}, \"JEDNORAZOVO\": {\"clenovia_zdroj\": \"comm.tickets\", \"limit_den\": 5}}",
+ "tg_kanal.token_file": "/opt/office/user/.config/office-local/osobny-bot.token",
+ "auth.allowed_origins": "office.local,stroj_bdf68.local,192.0.2.84,127.0.0.1,localhost",
+ "seed.admin_name": "Boňo",
+ "seed.admin_email": "user_c5fea@gmail.com",
+ "ekonomika.app_dir": "/opt/office/office-economy/app",
+ "admin.cc_email": "user_c5fea@gmail.com",
+ "msg.mail_from_email": "user_23f3c@example-trade.example",
+ "server.lan_hint": "http://192.0.2.84:{port}/  (alebo http://stroj_bdf68.local:{port}/)",
+ "ui.me_name": "Boňo",
+ "ui.me_init": "BV",
+ "admin.name_nom": "Bohuslav",
+ "admin.name_dat": "Bohuslavovi",
+ "admin.name_gen": "Bohuslava",
+ "admin.full_name": "Bohuslav Šablón",
+ "reviews.sign": "Tím Example Company",
+ "reviews.contact": "user_660bd@example-trade.example alebo +000 000 000 0003",
+ "reviews.shop_desc": "e-shopu s batériami Example Company (example-shop.example)",
+ "org.name": "Example Company s.r.o",
+ "media_gemini.env_file": "/opt/office/example-social/.env",
+ "archiv.projekt": "office-economy",
+ "hlas.server_json": "/opt/office/office-voice/hlas/config/server.json",
+ "hlas.nastroj": "/opt/office/office-voice/hlas/hlasove_nastroje/hlas_z_textu.py",
+ "hlas.python": "/usr/bin/python3",
+ "webshop.default_config": {
+  "projekt_dir": "/opt/office/example-webshop",
+  "slug": "example-webshop",
+  "register": "/opt/office/office-control/config/projekty.json",
+  "ads_dir": "/opt/office/example-webshop/data/ads-maily",
+  "payload_max": 20,
+  "web_projekty": {
+   "example-shop.example": "example-webshop",
+   "example-store.example": "example-webshop",
+   "example-company.example": "example-webshop",
+   "example-school.example": "example-site",
+   "example-partner.example": "example-partnereu",
+   "webeexample-partner.sk": "example-partner-product-web"
+  },
+  "weby_obchodov": {
+   "example-shop.example": "example-shop",
+   "example-store.example": "example-store"
+  },
+  "rady_objednavok": {
+   "RRRR000": "example-shop",
+   "RRRR900": "example-store"
+  },
+  "platby_dir": "/opt/office/example-webshop/data/platby/shoptetpay",
+  "pdftotext": "pdftotext"
+ },
+ "automatizacia": {
+  "_popis": "Empty inventory for tests of a fresh copy.",
+  "seed_file": "",
+  "seed_count": 0,
+  "seed_key_override": {},
+  "seed_zdroj_override": {},
+  "logy": {},
+  "ekonomika_db": "",
+  "projekty_json": "",
+  "vlastnik_ekonomika": "office-economy"
+ },
+ "komunikacia_migracia": {
+  "_popis": "Známe osoby pre prvú migráciu do Komunikácie (kľúč → meno, rola, profil, e-maily), prípad → kľúč, profil podľa mena.",
+  "known": {
+   "helka": {
+    "meno": "Helka (Aneta Čabrová)",
+    "rola": "uctovnik",
+    "charakter": "ekonom",
+    "emaily": [
+     "user_090a0@gmail.com"
+    ]
+   },
+   "lidka": {
+    "meno": "Lidka Novotová",
+    "rola": "interny",
+    "charakter": null,
+    "emaily": [
+     "user_660bd@example-trade.example",
+     "user_670c0@example-trade.example"
+    ]
+   },
+   "damius": {
+    "meno": "Damius",
+    "rola": "ziak",
+    "charakter": "ziak-9",
+    "emaily": []
+   }
+  },
+  "case_to_known": {
+   "user_090a0@gmail.com": "helka",
+   "user_660bd@example-trade.example": "lidka",
+   "user_670c0@example-trade.example": "lidka",
+   "damius": "damius"
+  },
+  "profil_podla_mena": {
+   "prokop": "monk"
+  }
+ },
+ "mail_rules": [
+  {
+   "nazov": "objednavka-webshop",
+   "poradie": 30,
+   "rezim": "auto",
+   "handler": "webshop.objednavka",
+   "podmienky": {
+    "from_like": [
+     "obchod@example-shop.example",
+     "eshop@example-store.example",
+     "webshop@example-company.example"
+    ],
+    "subject_re": "objedn[áa]vka",
+    "max_age_days": 7
+   },
+   "register": {
+    "nazov": "Objednávka z webshopu → štatistika",
+    "spustac": "mail potvrdenia objednávky (3 obchody)",
+    "kde": "služba v6 mail_rules → mods/webshop (objednavky_maily.spracuj_riadok)",
+    "vlastnik": "example-webshop",
+    "kroky": [
+     "rozpoznať obchod + číslo",
+     "suma (telo/IMAP)",
+     "zápis predbezne-z-mailov.json"
+    ],
+    "vystup": "štatistika objednávok aktuálna do 30 min (len zápis dát)"
+   }
+  },
+  {
+   "nazov": "gsc-mail",
+   "poradie": 40,
+   "rezim": "navrh",
+   "handler": "webshop.gsc",
+   "podmienky": {
+    "from_like": "sc-noreply@google.com",
+    "max_age_days": 3
+   },
+   "register": {
+    "nazov": "Google Search Console mail → signál projektu webu",
+    "spustac": "mail sc-noreply@google.com (web → projekt podľa mapy)",
+    "kde": "služba v6 mail_rules → mods/webshop → signal.example-webshop.gsc-mail",
+    "vlastnik": "example-webshop",
+    "kroky": [
+     "typ podľa predmetu",
+     "súhrn do signal.payload",
+     "signál gsc-mail (centrála → agent)"
+    ],
+    "vystup": "vyhodnotenie agentom + návrh akcií (len návrhy)"
+   }
+  },
+  {
+   "nazov": "ads-mail",
+   "poradie": 50,
+   "rezim": "navrh",
+   "handler": "webshop.ads",
+   "podmienky": {
+    "from_like": "ads-account-noreply@google.com",
+    "subject_re": "prehľad.*pripraven",
+    "account_id": [
+     "example-org-example-shop",
+     "example-org-gmail",
+     "b.sablon"
+    ],
+    "has_attachment_ext": "csv",
+    "max_age_days": 7
+   },
+   "register": {
+    "nazov": "Google Ads prehľad (CSV) → signál agentovi",
+    "spustac": "mail ads-account-noreply@google.com „prehľad je pripravený“",
+    "kde": "služba v6 mail_rules → mods/webshop → data/ads-maily + signal ads-mail",
+    "vlastnik": "example-webshop",
+    "kroky": [
+     "prílohy (IMAP)",
+     "CSV → example-webshop/data/ads-maily/<RRRR-MM>/",
+     "signál ads-mail"
+    ],
+    "vystup": "výkonnosť kampaní vyhodnotená agentom (len návrhy)"
+   }
+  },
+  {
+   "nazov": "shoptetpay-platba",
+   "poradie": 60,
+   "rezim": "auto",
+   "handler": "webshop.platba",
+   "podmienky": {
+    "from_like": "info@shoptetpay.com",
+    "subject_re": "Úspešná platba za objednávku č\\.\\s*(\\d{6,}) v obchode ([\\w.-]+)",
+    "max_age_days": 7
+   },
+   "register": {
+    "nazov": "Shoptet Pay potvrdenie platby → objednávka zaplatená",
+    "spustac": "mail info@shoptetpay.com „Úspešná platba za objednávku č. … v obchode …“",
+    "kde": "služba v6 mail_rules → mods/webshop (platba) → predbezne-z-mailov.json obchodu",
+    "vlastnik": "example-webshop",
+    "kroky": [
+     "obchod podľa webu + číslo z predmetu",
+     "suma z tela",
+     "zápis platba{den, suma, sposob, mail} do predbezne-z-mailov.json"
+    ],
+    "vystup": "objednávka v štatistike označená ako zaplatená kartou do 30 min (len zápis dát, dedup 2 schránok)"
+   }
+  },
+  {
+   "nazov": "shoptetpay-vypis",
+   "poradie": 70,
+   "rezim": "auto",
+   "handler": "webshop.vypis",
+   "podmienky": {
+    "from_like": "info@shoptetpay.com",
+    "subject_re": "Výpis kartových transakcií",
+    "max_age_days": 7
+   },
+   "register": {
+    "nazov": "Shoptet Pay výpis kartových transakcií → archív + vyúčtovanie",
+    "spustac": "mail info@shoptetpay.com „Výpis kartových transakcií v EUR zo dňa …“",
+    "kde": "služba v6 mail_rules → mods/webshop (vypis) → example-webshop/data/platby/shoptetpay/",
+    "vlastnik": "example-webshop",
+    "kroky": [
+     "prílohy (DB/IMAP)",
+     "parsovanie PDF (pdftotext) + XML ak je",
+     "archív <RRRR-MM>/<deň>-<číslo výpisu>.pdf|xlsx|xml",
+     "vypisy.json + vyuctovanie{den, poplatok, netto, cislo_vypisu} k objednávkam"
+    ],
+    "vystup": "výpis archivovaný, poplatky a vyúčtovanie v JSON (len zápis dát, kontrola súčtov → warn)"
+   }
+  }
+ ],
+ "admin.name_ins": "Bohuslavom",
+ "server.public_base": "https://office.local",
+ "server.reset_path": "/login?reset=",
+ "ui.mobile_offer": "1",
+ "centrala.tmux_session": "centrala",
+ "centrala.permissions_file": "/opt/office/centrala/.claude/settings.local.json",
+ "centrala.denied_log": "/opt/office/office-control/logs/permission-denied.jsonl",
+ "centrala.docs_dir": "/opt/office/Centrala/docs",
+ "centrala.upozornit_min": "10",
+ "ai.motor_ui": "1",
+ "instalacia.nazov": "office.local",
+ "server.app_base": "https://office.local:8443",
+ "portal.dlazdice": [
+  {
+   "nazov": "Wiki",
+   "ikona": "📚",
+   "popis": "internal documentation",
+   "url": "https://wiki.example.com/"
+  }
+ ],
+ "dokumenty.firmy": {
+  "example": "Example Ltd",
+  "sample": "Sample Trading Inc",
+  "group": "group of companies"
+ },
+ "projekty.register": "office-control/config/projekty.json",
+ "mcp.register": "office-control/config/mcp-register.json",
+ "mcp.stav": "centrala/data/mcp-stav.json",
+ "mcp.nastavenie_claude": "/opt/office/user/.claude.json",
+ "projekty.popisy": "office-control/config/projekty-popisy.json",
+ "projekty.panel": {
+  "port": 3443,
+  "cesta": "/"
+ },
+ "hlasenia.sekcie": [
+  {
+   "kluc": "ekonomika",
+   "ikona": "📊",
+   "nazov": "Ekonomika",
+   "rezim": "off",
+   "za": "posta"
+  },
+  {
+   "kluc": "webshop",
+   "ikona": "🛒",
+   "nazov": "Webshop",
+   "rezim": "off",
+   "za": "ekonomika"
+  },
+  {
+   "kluc": "infra",
+   "nazov": "Infra"
+  },
+  {
+   "kluc": "example-school",
+   "ikona": "🎓",
+   "nazov": "example-school.example",
+   "rezim": "off"
+  },
+  {
+   "kluc": "riadenie",
+   "ikona": "🧭",
+   "nazov": "Riadenie",
+   "rezim": "off"
+  }
+ ],
+ "stroj.priecinok": "/opt/office/hardver-a-system",
+ "stroj.upozornenia": "1",
+ "stroj.overenie_verzii": "1",
+ "vysledky.rozpad_po_ludoch": false,
+ "stroj.jednotky": {
+  "sluzba": "office-core.service",
+  "casovace": [
+   "office-core-backup.timer",
+   "mailbox-autoclean.timer",
+   "office-core-stroj-sken.timer",
+   "office-core-vysledky.timer",
+   "office-core-zaloha-overenie.timer"
+  ],
+  "zaloha": "office-core-backup.timer"
+ },
+ "hlas.hlasy": [
+  {
+   "kluc": "piper:sk_SK-lili-medium",
+   "meno": "Lili",
+   "oznacenie": "zadarmo, na počítači",
+   "text_odchadza": false
+  },
+  {
+   "kluc": "sk-SK-LukasNeural",
+   "meno": "Lukáš",
+   "oznacenie": "Microsoft, zadarmo",
+   "text_odchadza": true,
+   "dodavatel": "Microsoft"
+  },
+  {
+   "kluc": "sk-SK-ViktoriaNeural",
+   "meno": "Viktória",
+   "oznacenie": "Microsoft, zadarmo",
+   "text_odchadza": true,
+   "dodavatel": "Microsoft"
+  }
+ ]
+}

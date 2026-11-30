@@ -1,0 +1,9 @@
+{
+ "_popis": "Example settings of the controller. Copy to centrala.json and fill in real values. Read by skripty/nastavenia.py.",
+ "v6_dir": "/opt/office/office-core",
+ "hlas_queue_dir": "/opt/office/voice/queue",
+ "kviz_bot_dir": "/opt/office/quiz-bot",
+ "kviz_default_json": "/opt/office/quiz-bot/quiz-example.json",
+ "kviz_default_case": "example-case",
+ "projekty_register": "/opt/office/office-control/config/projekty.json"
+}

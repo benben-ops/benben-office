@@ -1,0 +1,22 @@
+# Files created by installation and operation - never part of the product
+__pycache__/
+*.pyc
+*.bak-*
+core/config/settings.json
+core/config/local-defaults.json
+core/config/accounts.json
+core/config/secrets/
+core/data/*.db
+core/data/*.db-*
+core/data/attachments/
+core/data/backups/
+core/logs/
+core/tests/_tmp
+core/tests/_tmp/
+_hlasenia/
+# machine profile and scans (they contain the name of the machine); only the instruction is part of the product
+machine/*
+!machine/CLAUDE.md
+controller/config/centrala.json
+memory/config/identity.json
+memory/data/

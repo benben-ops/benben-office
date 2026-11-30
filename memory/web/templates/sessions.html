@@ -1,0 +1,48 @@
+<div class="card">
+  <div class="card-h">Posledných 200 LIDA relácií</div>
+  <div id="sessions-table"><div class="loading"><div class="spinner"></div></div></div>
+</div>
+
+<script>
+(async function () {
+  const L = window.LIDA;
+  try {
+    const res = await L.fetchJSON('/api/sessions');
+    const rows = res.data;
+    if (!rows.length) {
+      L.$('#sessions-table').innerHTML = '<div class="empty"><div class="empty-icon">📭</div>Žiadne relácie</div>';
+      return;
+    }
+
+    const html = `
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th>id</th><th>start</th><th>end</th><th>device</th>
+          <th>ai_model</th><th>account</th>
+          <th>imprints</th><th>v3 count</th><th>cwd</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(s => `
+            <tr>
+              <td><code class="text-xs muted">${L.escapeHtml(String(s.id).slice(0, 12))}…</code></td>
+              <td class="text-xs muted tnum" title="${L.escapeHtml(s.ts_start)}">${L.fmt(s.ts_start, 'rel')}</td>
+              <td class="text-xs muted tnum">${s.ts_end ? L.fmt(s.ts_end, 'rel') : '<span class="badge b-success">active</span>'}</td>
+              <td class="text-xs">${L.escapeHtml(s.device_id || '')}</td>
+              <td class="text-xs">${L.escapeHtml(s.ai_model || '')}</td>
+              <td class="text-xs muted">${L.escapeHtml(s.ai_account || '')}</td>
+              <td class="tnum">${s.imprint_count || 0}</td>
+              <td class="tnum">${s.v3_count || 0}</td>
+              <td class="text-xs muted"><code>${L.truncate(s.cwd, 36)}</code></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>
+    `;
+    L.$('#sessions-table').innerHTML = html;
+  } catch (e) {
+    L.$('#sessions-table').innerHTML = '<div class="empty">Chyba: ' + L.escapeHtml(e.message) + '</div>';
+  }
+})();
+</script>

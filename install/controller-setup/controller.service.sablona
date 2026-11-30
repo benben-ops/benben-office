@@ -1,0 +1,32 @@
+# controller.service.sablona – ŠABLÓNA user služby systemd pre centrálu (nainštaluje sa ako benben-office-controller.service) (bez správcovských práv).
+# Miesta {{…}} vyplní „zapni-centralu.sh --priprav“ a hotový súbor uloží do ~/.config/systemd/user/.
+#   {{SETUP_DIR}}   priečinok, v ktorom leží start-controller.sh
+#
+# Služba len spustí reláciu tmux a skončí (Type=oneshot + RemainAfterExit); zastavenie služby reláciu ukončí.
+# Stav „active“ teda znamená „relácia bola spustená“, nie „program v nej ešte beží“ – či beží, ukazuje karta
+# Nastavenia › Centrála v aplikácii a príkaz  start-controller.sh --check.
+#
+# Beh bez prihláseného používateľa (po reštarte servera): user služby štartujú samy len vtedy, keď má účet zapnuté
+# „zotrvanie“ (linger). Zapína ho RAZ správca systému, nie centrála a nie tento balík:
+#     sudo loginctl enable-linger <účet služby>
+# Kontrola bez správcovských práv:  loginctl show-user "$USER" -p Linger     (očakáva sa Linger=yes)
+#
+# Sieť: user služby nevedia čakať na sieť cez systemd; čaká na ňu start-controller.sh (najviac 5 minút).
+# Pamäť: tmux musí pre tento účet spustiť až táto služba (žiadna iná relácia tmux toho istého účtu nesmie bežať skôr),
+# inak program pobeží mimo tejto služby a obmedzenie pamäte nižšie sa naň nevzťahuje.
+
+[Unit]
+Description=BenBen Office controller (Claude Code in tmux with the Telegram channel)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart="{{SETUP_DIR}}/start-controller.sh"
+ExecStop="{{SETUP_DIR}}/start-controller.sh" --stop
+TimeoutStartSec=420
+# Voliteľná poistka pamäte (odkomentuj a nastav podľa servera; vyžaduje cgroup v2 s pamäťou delegovanou user službám):
+#MemoryHigh=1200M
+#MemoryMax=1500M
+
+[Install]
+WantedBy=default.target

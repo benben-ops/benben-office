@@ -1,0 +1,50 @@
+<div class="grid grid-4 mb-2" id="kpi-cards">
+  <div class="kpi"><div class="kpi-label">Celkom záznamov</div><div class="kpi-value loading">…</div></div>
+  <div class="kpi"><div class="kpi-label">Dnes</div><div class="kpi-value loading">…</div></div>
+  <div class="kpi"><div class="kpi-label">Presnosť</div><div class="kpi-value loading">…</div></div>
+  <div class="kpi"><div class="kpi-label">DB veľkosť</div><div class="kpi-value loading">…</div></div>
+</div>
+
+<div class="grid mb-2" style="grid-template-columns: 2fr 1fr;">
+  <div class="card">
+    <div class="card-h">📈 Aktivita (posledných 30 dní)</div>
+    <div class="chart-box" style="height: 220px;"><canvas id="chart-activity"></canvas></div>
+  </div>
+  <div class="card" id="mcp-widget">
+    <div class="card-h">🔌 MCP Status</div>
+    <div class="loading">Načítavam…</div>
+  </div>
+</div>
+
+<div class="grid mb-2" style="grid-template-columns: 1fr 1fr 1fr;">
+  <div class="card">
+    <div class="card-h">🔵 Forma</div>
+    <div class="chart-box" style="height: 220px;"><canvas id="chart-forma"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-h">🟣 Zámer</div>
+    <div class="chart-box" style="height: 220px;"><canvas id="chart-zamer"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-h">🎯 Predikcie</div>
+    <div class="chart-box" style="height: 220px;"><canvas id="chart-predhit"></canvas></div>
+  </div>
+</div>
+
+<div class="grid mb-2" style="grid-template-columns: 1fr 1fr;">
+  <div class="card">
+    <div class="card-h">🏆 TOP 10 kontextov</div>
+    <div id="top-contexts"><div class="loading"><div class="spinner"></div></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h">🕘 Aktívne hodiny (UTC, posledných 90 dní)</div>
+    <div id="heatmap" class="heatmap"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-h">🆕 Posledné záznamy</div>
+  <div id="recent-imprints"><div class="loading"><div class="spinner"></div></div></div>
+</div>
+
+<script src="/static/js/dashboard.js"></script>
