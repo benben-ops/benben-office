@@ -86,7 +86,7 @@
           <div class="m-subj">${esc(m.subj)}</div>
           <div class="m-date">${Tx('${esc(m.date)} · účet ${esc(acctLabel(m.acct)||m.acct)}${1}', {'esc(m.date)': esc(m.date), 'esc(acctLabel(m.acct)||m.acct)': esc(acctLabel(m.acct)||m.acct), 1: m.folder?' · '+esc(m.folder):''})}</div>
         </div>
-        <div class="modal-body md">${renderMD(m.body||'')}</div>
+        <div class="modal-body md">${renderMD(m.body||'', true)}</div>
         ${attachmentsHTML(m)}
         <div class="modal-actions">
           ${m.inbox_rowid?`<button class="btn btn-ghost" data-sent-inbox="${esc(m.inbox_rowid)}" title="${Tx('Tento mail prišiel aj do jednej z tvojich schránok (kópia) — otvoriť prijatý záznam s vláknom')}">${Tx('📥 Prijatá kópia')}</button>`:''}

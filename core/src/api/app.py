@@ -337,19 +337,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send("404", code=404)
             with open(real, "rb") as f:
                 data = f.read()
-            ctype = a["mime_type"] or "application/octet-stream"
-            fname = (a["filename"] or "priloha").replace('"', "")
-            self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(data)))
-            disp = "inline" if ctype.startswith("image/") else "attachment"
-            self.send_header("Content-Disposition", f'{disp}; filename="{fname}"')
-            self.send_header("Cache-Control", "private, max-age=300")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("X-Frame-Options", "DENY")
-            self.end_headers()
-            self.wfile.write(data)
-            return
+            # O1 (30. 11. 2026): typ a názov prílohy určuje odosielateľ e-mailu → v okne len pevný zoznam obrázkov, ostatné na stiahnutie
+            # ako binárny súbor; odpoveď ide cez _send (bezpečnostné hlavičky služby) + sandbox (src/api/prilohy_hlavicky.py)
+            from src.api import prilohy_hlavicky
+            ctype, hlavicky = prilohy_hlavicky.priloha(a["mime_type"], a["filename"])
+            return self._send(data, ctype, extra_headers=hlavicky)
         if path == "/api/chat/threads":
             from src.ai import orchestrator
             res = orchestrator.list_threads(self._auth_user()["id"])
@@ -555,6 +547,7 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
             if not owns:
                 return self._send(json.dumps({"ok": False, "error": Tx("správa nenájdená")}), "application/json", code=404)
+            kluc = routes_v6b.is_token(self._auth_user())
             try:
                 if atype == "mark_read":
                     res = actions.mark_read(rid, uid)
@@ -572,6 +565,10 @@ class Handler(BaseHTTPRequestHandler):
                     res = actions.create_task(rid, uid, payload.get("title"))
                 elif atype == "gen_reply":
                     res = actions.gen_reply(rid, uid)
+                elif atype == "send_reply" and kluc:   # O5 (30. 11. 2026): kľúč API → komunikačná poistka a aktér mcp (routes_v6b.odoslanie_klucom)
+                    res = routes_v6b.odoslanie_klucom(self._auth_user(), "send_reply", {"rowid": rid, "body": payload.get("body", ""), "subject": payload.get("subject")})
+                elif atype == "forward" and kluc:
+                    res = routes_v6b.odoslanie_klucom(self._auth_user(), "forward", {"rowid": rid, "to_addr": payload.get("to_addr", ""), "note": payload.get("note", "")})
                 elif atype == "send_reply":
                     res = actions.send_reply(rid, uid, payload.get("body", ""), payload.get("subject"), actor="ui")
                 elif atype == "forward":
@@ -598,7 +595,7 @@ class Handler(BaseHTTPRequestHandler):
                     res = {"ok": False, "error": Tx("neznáma akcia: {atype}", atype=atype)}
             except Exception as e:
                 res = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:200]}"}
-            if atype in ("send_reply", "forward"):   # krok 10a: ručné odoslanie z aplikácie — len zápis do prehľadu poistky (po odoslaní)
+            if atype in ("send_reply", "forward") and not kluc:   # krok 10a: ručné odoslanie z aplikácie — len zápis do prehľadu poistky (po odoslaní); kľúč API nie je človek
                 from src.modules import comm_firewall; comm_firewall.zapis_human_vysledok(uid, "email", res, atype)
             return self._send(json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
         if path == "/api/settings":
@@ -815,7 +812,9 @@ class Handler(BaseHTTPRequestHandler):
             uid = self._auth_user()["id"]
             did = payload.get("id") or ""
             act = payload.get("action") or ""
-            if act == "send":
+            if act == "send" and routes_v6b.is_token(self._auth_user()):   # O5 (30. 11. 2026): kľúč API → poistka a aktér mcp, bez zápisu „odoslal človek“
+                res = routes_v6b.koncept_klucom(self._auth_user(), did)
+            elif act == "send":
                 res = actions.send_reply_draft(uid, did)      # jediné odoslanie = user klik v UI
                 from src.modules import comm_firewall; comm_firewall.zapis_human_vysledok(uid, "email", res, "draft_send")   # krok 10a: len zápis
             elif act == "dismiss":

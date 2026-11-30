@@ -10,6 +10,7 @@ import unittest
 
 os.environ["OFFICE_AI_NOTIFY"] = "0"
 
+from tests import helpers   # noqa: E402
 import tests.test_auto_odpoved as tao   # noqa: E402 — modul (nie trieda), aby sa jeho testy nespúšťali druhýkrát
 from src.store import db, db_schema_komunikacia as sk   # noqa: E402
 from src.ai import orchestrator as orch, orchestrator_v6 as v6   # noqa: E402
@@ -31,7 +32,7 @@ class TStupne(unittest.TestCase):
     def _set(self, oid, stupen, actor="chat", uid=U):
         r = v6.run_action(self.conn, uid, "osoba_set", {"osoba_id": oid, "stupen": stupen}, actor=actor)
         self.conn.commit()
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor) if r.get("ok") else r
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor) if r.get("ok") else r
 
     def test_predvoleny_stupen_karta_zoznam_text(self):
         c = self.conn

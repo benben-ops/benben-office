@@ -278,7 +278,7 @@ class TAutomatizacia(unittest.TestCase):
         self.assertIn("neznáma automatizácia", v6.run_action(c, 1, "automation_run", {"key": "nie-je", "status": "ok"}, "chat")["error"])
         res = v6.run_action(c, 1, "automation_run", {"key": "rutina-example-site", "status": "ok", "vysledok": "2 opravy, TG poslané",
                                                       "odkaz": "/x/sessions/2026-11-09-0656-palec-dole.md", "trigger_ref": "session:2026-11-09-0656",
-                                                      "kroky": json.dumps(["zber", {"nazov": "oprava", "stav": "ok", "ms": 1200}])}, "chat")
+                                                      "kroky": json.dumps(["zber", {"nazov": "oprava", "stav": "ok", "ms": 1200}])}, "claude")   # O6 (30. 11. 2026): návrh potvrdí aktér, ktorý ho vytvoril
         self.assertTrue(res["ok"] and res["kind"] == "write", res)
         self.assertEqual(res["proposal"]["label"], "Zapísať beh automatizácie")
         out = orch.confirm_action(1, res["proposal"]["token"], actor="claude")
@@ -288,7 +288,7 @@ class TAutomatizacia(unittest.TestCase):
         self.assertEqual(b["status"], "ok"); self.assertEqual(b["actor"], "claude"); self.assertEqual(b["kroky"][1]["ms"], 1200)
         self.assertEqual(b["trigger_ref"], "session:2026-11-09-0656")
         # dedup cez trigger_ref aj cez akciu
-        res2 = v6.run_action(c, 1, "automation_run", {"key": "rutina-example-site", "status": "error", "trigger_ref": "session:2026-11-09-0656"}, "chat")
+        res2 = v6.run_action(c, 1, "automation_run", {"key": "rutina-example-site", "status": "error", "trigger_ref": "session:2026-11-09-0656"}, "claude")
         out2 = orch.confirm_action(1, res2["proposal"]["token"], actor="claude")
         self.assertEqual(out2["result"]["result"]["run_id"], rid)
         self.assertEqual(c.execute("SELECT COUNT(*) FROM automation_runs WHERE key='rutina-example-site'").fetchone()[0], 1)

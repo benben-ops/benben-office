@@ -8,11 +8,10 @@ s prideleným modulom `dokumenty` (inak 403); meniť existujúci doklad smie len
   PUT  /api/dokumenty/upload?id=<doklad>&filename=<názov>   telo = súbor (najviac 25 MB) → pridá ho k dokladu
 Prihlásenie overuje volajúci (app.py, routes_msg.do_put). Každý zápis → audit (dok_pridaj, dok_poznamka, dok_uprav, dok_subor)."""
 import json
-import re
-from urllib.parse import urlparse, parse_qs, quote
+from urllib.parse import urlparse, parse_qs
 
 from src.store import db
-from src.api import guards
+from src.api import guards, prilohy_hlavicky
 from src.modules import auth, dokumenty, dokumenty_zapis
 from src.i18n import Tx
 
@@ -51,10 +50,8 @@ def _subor(h, k, path):
     with open(info["path"], "rb") as f:
         data = f.read()
     ctype = info["mime"] or "application/octet-stream"
-    ascii_nazov = re.sub(r'[^A-Za-z0-9._ ()-]', "_", info["filename"]) or "subor"
-    disp = "inline" if ctype in V_OKNE else "attachment"
     h._send(data, ctype, extra_headers=[
-        ("Content-Disposition", f"{disp}; filename=\"{ascii_nazov}\"; filename*=UTF-8''{quote(info['filename'])}"),
+        ("Content-Disposition", prilohy_hlavicky.content_disposition(info["filename"], ctype in V_OKNE)),   # O1 (30. 11. 2026): jedna spoločná funkcia
         ("X-Content-Type-Options", "nosniff")])
     return True
 

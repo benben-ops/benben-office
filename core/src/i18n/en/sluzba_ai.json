@@ -71,6 +71,8 @@
   "príliš veľa požiadaviek — počkaj chvíľu (limit {_RATE_MAX}/{_RATE_WINDOW}s)": "too many requests — wait a moment (limit {_RATE_MAX}/{_RATE_WINDOW}s)",
   "neznámy nástroj": "unknown tool",
   "(bez odpovede)": "(no reply)",
+  "akciu {name} vykoná len človek s overeným pôvodom – potvrď ju v aplikácii alebo príkazom v Telegrame": "action {name} can be carried out only by a human with a verified origin – confirm it in the app or with a Telegram command",
+  "návrh vytvoril iný aktér – potvrdiť ho smie len ten istý aktér alebo človek v aplikácii": "suggestion was created by a different actor – only the same actor or a human in the app can confirm it",
   "aktér {actor} je vyhradený pre službu": "actor {actor} is reserved for the service",
   "návrh vypršal alebo neexistuje": "suggestion expired or does not exist",
   "návrh patrí inému užívateľovi": "suggestion belongs to another user",

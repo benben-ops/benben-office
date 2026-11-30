@@ -49,7 +49,7 @@ class TNastrojeChatu(unittest.TestCase):
         r = v6.run_action(self.conn, uid, name, args, actor=actor)
         if not r.get("ok"):
             return r
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)   # O6 (30. 11. 2026): akcie osôb vykoná len potvrdenie človeka
 
     def _audit(self):
         return self.conn.execute("SELECT user_id, actor, target, detail FROM audit_log WHERE action='osoba_nastroj_set' ORDER BY id").fetchall()

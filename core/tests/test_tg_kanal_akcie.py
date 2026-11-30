@@ -7,6 +7,7 @@ import os
 import time
 from unittest import mock
 
+from tests import helpers
 from tests.tg_kanal_pomoc import BC, BOT, CID, TMP, TOKEN, U, VLASTNIK, Zaklad
 from src.store import db
 from src.modules import kanaly, messages_tg, spravca, tg_kanal, tg_kanal_api
@@ -21,7 +22,7 @@ class TTgKanalAkcie(Zaklad):
         r = v6.run_action(self.conn, uid, "tg_kanal_set", args, actor=actor)
         if not r.get("ok"):
             return r
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)   # O6 (30. 11. 2026)
 
     def test_13_akcia_tg_kanal_set_a_stav(self):
         self.conn.execute("DELETE FROM settings WHERE key='tg_kanal.bot_username'"); self.conn.commit()
@@ -36,7 +37,8 @@ class TTgKanalAkcie(Zaklad):
         self.conn.commit()
         self.assertEqual(self._akcia({"enabled": True, "bot_username": BOT}, uid=77).get("error"), "len admin")
         r = v6.run_action(self.conn, U, "tg_kanal_set", {"enabled": True, "bot_username": "@" + BOT}, actor="claude-auto")
-        self.assertIn("AUTO", orch.confirm_action(U, r["proposal"]["token"], actor="claude-auto")["error"])   # režim AUTO kanál nezapne
+        self.assertIn("overeným pôvodom", orch.confirm_action(U, r["proposal"]["token"], actor="claude-auto")["error"])   # O6 (30. 11. 2026): bez človeka sa nevykoná
+        self.assertIn("AUTO", helpers.potvrd_ako_clovek(U, r["proposal"]["token"], actor="claude-auto")["error"])   # režim AUTO kanál nezapne
         self.assertFalse(tg_kanal.zapnuty(self.conn))
         with mock.patch("builtins.open", side_effect=AssertionError("akcia súbor tokenu nečíta")), mock.patch.object(tg_kanal, "prebud") as prebud:
             c = self._akcia({"enabled": True, "bot_username": "@" + BOT, "bc": BC})

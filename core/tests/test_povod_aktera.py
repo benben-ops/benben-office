@@ -216,7 +216,8 @@ class TPovodPoistka(unittest.TestCase):
 
     def test_12_akcia_spravcu(self):
         self.assertIn("comm_povod_rezim_set", orch.ALLOWED_ACTIONS)
-        for akter, chyba in (("claude", "len správca z obrazovky"), ("claude-auto", "režime AUTO")):
+        # O6 (30. 11. 2026): akciu meniacu hranice poistky bez overeného pôvodu nevykoná žiadny aktér (kontrola v confirm_action, pred akciou samou)
+        for akter, chyba in (("claude", "overeným pôvodom"), ("claude-auto", "overeným pôvodom")):
             p = v6.run_action(self.conn, U, "comm_povod_rezim_set", {"rezim": "vynucuj"}, actor=akter); self.conn.commit()
             self.assertTrue(p["ok"], p)
             res = orch.confirm_action(U, p["proposal"]["token"], actor=akter)
@@ -366,7 +367,7 @@ class TPovodHttp(unittest.TestCase):
             self.assertEqual(s["povod"]["rezim"], rezim)
         kod, r = self.req("POST", "/api/chat/action", {"name": "comm_povod_rezim_set", "args": {"rezim": "vynucuj"}}, token=self.token)
         kod, c = self.req("POST", "/api/chat/confirm", {"token": r["proposal"]["token"]}, token=self.token)
-        self.assertFalse(c["ok"]); self.assertIn("len správca z obrazovky", c["error"])       # cez token sa vynútenie zapnúť nedá
+        self.assertFalse(c["ok"]); self.assertIn("overeným pôvodom", c["error"])       # cez token sa vynútenie zapnúť nedá (O6: kontrola pri potvrdení)
 
     def test_04_hromadna_akcia_nesie_znacku_stiahnutie_nie(self):
         videne, hotovo = {}, threading.Event()

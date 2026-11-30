@@ -51,7 +51,7 @@ class TSkupiny(unittest.TestCase):
         self.conn.commit()
         if not r.get("ok") or r.get("kind") == "read":
             return r
-        c = orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        c = helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)
         return c["result"] if isinstance(c.get("result"), dict) and "ok" in c["result"] else c
 
     def _api(self, path, role="admin", uid=U):

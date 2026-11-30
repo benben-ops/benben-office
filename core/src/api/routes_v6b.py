@@ -56,13 +56,75 @@ def actor_of(user):
     return "mcp" if is_token(user) else "chat"
 
 
+def len_relacia(h):
+    """Operácia len pre prihlásenú reláciu: pri prístupe kľúčom API pošle 403 a vráti True."""
+    if not is_token(h._auth_user()):
+        return False
+    return _json(h, {"ok": False, "error": Tx("táto operácia je povolená len prihlásenej session (nie API tokenu)")}, 403)
+
+
+def put_forbids(h, path):
+    """O5 (30. 11. 2026): PUT cez kľúč API vyžaduje rozsah write (rozsah sa dovtedy vynucoval len pri POST). Výnimka: /api/tg/media
+    pre rozsah telegram (most Telegramu – cesta si rozsah stráži aj sama). True = 403 už odoslané."""
+    u = h._auth_user()
+    if not is_token(u):
+        return False
+    sc = u.get("scopes") or []
+    if "write" in sc or (path == "/api/tg/media" and "telegram" in sc):
+        return False
+    return _json(h, {"ok": False, "error": Tx("WRITE akcia vyžaduje token so scope write")}, 403)
+
+
+def odoslanie_klucom(user, name, args):
+    """O5 (30. 11. 2026): odoslanie e-mailu priamou cestou (/api/action send_reply | forward) pri prístupe kľúčom API – tá istá kontrola
+    a to isté vykonanie ako pri potvrdení návrhu z /api/chat/action (orchestrator: schéma, vlastníctvo mailu, komunikačná poistka,
+    stage vykonanie), aktér = actor_of(user), teda mcp. Bez návrhu a potvrdenia – tie má táto cesta len v prehliadači u človeka."""
+    from src.ai import orchestrator as orch
+    actor, uid = actor_of(user), user["id"]
+    conn = db.get_conn()
+    try:
+        ok, err = orch._validate_write_args(name, args, conn, uid, actor=actor, stage="vykonanie")
+    finally:
+        conn.close()
+    if not ok:
+        return {"ok": False, "error": err}
+    return orch.ALLOWED_ACTIONS[name]["exec"](uid, args, actor)
+
+
+def koncept_klucom(user, draft_id):
+    """O5: odoslanie konceptu (/api/draft_action send) pri prístupe kľúčom API – adresát a prílohy konceptu prejdú poistkou ako aktér mcp
+    (rovnaká kontrola ako send_reply); povinnú kópiu, ktorú poistka doplní, koncept dostane pri odoslaní."""
+    from src.ai import orchestrator as orch
+    from src.modules import actions
+    actor, uid = actor_of(user), user["id"]
+    conn = db.get_conn()
+    try:
+        d = actions._draft_row(conn, draft_id, uid)
+        e = conn.execute("SELECT rowid FROM emails WHERE id=? AND user_id=?", (d["email_id"], uid)).fetchone() if d else None
+        if not d or not e or d["status"] != "draft":
+            return actions.send_reply_draft(uid, draft_id, actor=actor)   # chybu (nenájdený, už odoslaný…) vráti pôvodná funkcia, nič neodíde
+        try:
+            ids = json.loads(d["attach"]) if d["attach"] else []
+        except (ValueError, TypeError):
+            ids = []
+        args = {"rowid": e["rowid"], "body": d["body"], "subject": d["subject"], "to_addr": d["to_addr"]}
+        if ids:
+            args["attach"] = [{"att_id": i} for i in ids]
+        ok, err = orch._validate_write_args("send_reply", args, conn, uid, actor=actor, stage="vykonanie")
+    finally:
+        conn.close()
+    if not ok:
+        return {"ok": False, "error": err}
+    return actions.send_reply_draft(uid, draft_id, actor=actor, cc=args.get("cc"))
+
+
 def token_forbids(h, path):
     """POST cez token: správa tokenov/účtov nikdy; read scope len TOKEN_READ_POST. True = 403 už odoslané."""
     u = h._auth_user()
     if not is_token(u):
         return False
     if path in TOKEN_NEVER:
-        return _json(h, {"ok": False, "error": Tx("táto operácia je povolená len prihlásenej session (nie API tokenu)")}, 403)
+        return len_relacia(h)
     sc = u.get("scopes") or []
     if "telegram" in sc and "write" not in sc and path in TOKEN_TELEGRAM_POST:   # F10: most smie action (tg_*) + confirm
         return False

@@ -22,7 +22,7 @@ function renderCopilot() {
   cop.querySelector('.cop-body').innerHTML = `
     <div class="cop-section">
       <div class="lbl">${Tx('✦ Analýza')}</div>
-      <div class="cop-analysis">${m.ai_analysis}</div>
+      <div class="cop-analysis">${esc(m.ai_analysis)}</div>
     </div>
     <div class="cop-section">
       <div class="lbl">${Tx('💡 Návrh riešenia')}</div>
@@ -226,7 +226,7 @@ async function openMail(id){
           <div class="m-date">${esc(m.date)}${m.unread?Tx(' · neprečítané'):''}</div>
         </div>
         ${m.ai_analysis?`<div class="modal-ai"><span class="m-ai-ic">✦</span><span class="m-ai-txt">${esc(m.ai_analysis)}</span></div>`:''}${window.Roles?Roles.chips(m,true):''}
-        <div class="modal-body md">${renderMD(m.body)}</div>
+        <div class="modal-body md">${renderMD(m.body, true)}</div>
         ${attachmentsHTML(m)}
         <div class="modal-actions">
           <button class="btn btn-ai" data-act="genreply">${Tx('✉️ Pripraviť odpoveď (AI)')}</button>

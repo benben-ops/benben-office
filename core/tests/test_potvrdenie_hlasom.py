@@ -21,7 +21,7 @@ class PotvrdenieHlasom(unittest.TestCase):
     def test_akter_hlas_je_v_audite_akcie(self):
         res = v6.run_action(self.conn, U1, "flag_mail", {"rowid": self.r1}, "chat")
         with helpers.patched_imap(helpers.FakeIMAP(flags={1: []})):
-            out = orch.confirm_action(U1, res["proposal"]["token"], actor="hlas")
+            out = helpers.potvrd_ako_clovek(U1, res["proposal"]["token"], actor="hlas")   # O6 (30. 11. 2026): potvrdenie hlasom ide vždy s reláciou používateľa
         self.assertTrue(out["ok"], out)
         self.assertEqual(helpers.audit_rows(self.conn, action="flag")[-1]["actor"], "hlas")
 

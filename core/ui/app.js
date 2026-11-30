@@ -13,15 +13,19 @@ window.fetch = (...a) => _origFetch(...a).then(r => {
   if (r.status === 401) { location.href = '/login.html'; throw new Error('unauthorized'); }
   return r;
 });
-const esc = s => (s==null?'':String(s)).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc = s => (s==null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));   // 30. 11. 2026 (bezpečnosť O8): aj úvodzovky – esc sa používa aj v atribútoch
 // Markdown → bezpečné HTML (marked + DOMPurify, lokálne vendor). Fallback = escaped plain text.
-function renderMD(text){
+// 30. 11. 2026 (bezpečnosť O2): cudzi = true pre text, ktorý nenapísala aplikácia ani prihlásený používateľ (telo mailu, výstup AI nad cudzím obsahom)
+// → bez data-*, style, class, id, name a bez formulárových prvkov, aby text nevedel podstrčiť ovládacie prvky aplikácie.
+const MD_CUDZI = { ALLOW_DATA_ATTR:false, FORBID_ATTR:['style','class','id','name'], FORBID_TAGS:['style','form','input','button','select','textarea'], ADD_ATTR:['target'] };
+if (window.DOMPurify && DOMPurify.addHook) DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.hasAttribute && n.hasAttribute('target')) n.setAttribute('rel', 'noopener noreferrer'); });
+function renderMD(text, cudzi){
   if (text==null || text==='') return '';
   const raw = String(text);
   try {
     if (window.marked && window.DOMPurify) {
       const html = marked.parse(raw, { breaks:true, gfm:true });
-      return DOMPurify.sanitize(html, { ADD_ATTR:['target'] });
+      return DOMPurify.sanitize(html, cudzi ? MD_CUDZI : { ADD_ATTR:['target'] });
     }
   } catch(e) { /* fallthrough na plain */ }
   return esc(raw);

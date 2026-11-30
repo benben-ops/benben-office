@@ -12,6 +12,7 @@ from unittest import mock
 os.environ["OFFICE_AI_NOTIFY"] = "0"
 
 import tests.test_auto_odpoved as tao   # noqa: E402 — modul (nie trieda), aby sa jeho testy nespúšťali druhýkrát
+from tests import helpers   # noqa: E402
 from src.store import db, db_schema_komunikacia as sk   # noqa: E402
 from src.ai import orchestrator as orch, orchestrator_v6 as v6   # noqa: E402
 from src.api import routes_comm   # noqa: E402
@@ -37,7 +38,7 @@ class TMostPrenos(unittest.TestCase):
     def _act(self, name, args, actor="chat", uid=U):
         r = v6.run_action(self.conn, uid, name, args, actor=actor)
         self.conn.commit()
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor) if r.get("ok") else r
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor) if r.get("ok") else r   # O6 (30. 11. 2026)
 
     def _set(self, oid, actor="chat", uid=U, **polia):
         return self._act("osoba_set", {"osoba_id": oid, **polia}, actor=actor, uid=uid)

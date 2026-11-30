@@ -8,7 +8,10 @@ v1.3 (26. 11. 2026, súhlas správcu): záznam typu `kontext` (priebežný prepi
 pribalí k najbližšiemu zadaniu alebo záznamu hovoru (polia `kontext_pred` = posledných 3000 znakov, `kontext_subory` = súbory na odstránenie
 po spracovaní – od v1.4 už len informatívne). Dôvod: 4 zo 7 udalostí hovoru boli len prepisy a stáli polovicu spotreby kontextu centrály.
 v1.4 (26. 11. 2026, súhlas správcu): odovzdaný záznam (aj pribalené prepisy) strážca SÁM označí ako hotový – premenuje na *.json.done.
-Centrála so súbormi fronty už nič nerobí (ručné mazanie 26. 11. pripravilo hovor o záznam). Pole `subor` nesie novú cestu."""
+Centrála so súbormi fronty už nič nerobí (ručné mazanie 26. 11. pripravilo hovor o záznam). Pole `subor` nesie novú cestu.
+v1.5 (27. 11. 2026, schválené ovládanie v2 hlasovej asistentky, rozhodnutie 9): záznam typu `zapis_z_ticha` (prepis úseku tichého režimu) centrálu
+BUDÍ ako zadanie. Prepisy typu `kontext` s príznakom `ticho` patria do toho istého úseku – strážca ich hneď označí ako hotové a k žiadnemu záznamu
+ich nepribaľuje (centrála by ten istý text dostala druhý raz); v zázname hovoru ostávajú."""
 import json
 import os
 import sys
@@ -59,6 +62,9 @@ def main():
                 continue
             videne.add(f)
             if rec.get("typ") == "kontext":   # v1.3: prepis rozhovoru nebudí centrálu
+                if rec.get("ticho") is True:   # v1.5: prepis z úseku ticha príde raz, ako zapis_z_ticha – nepribaľuje sa
+                    oznac_hotove(p)
+                    continue
                 kontext.append((p, str(rec.get("text") or "")))
                 continue
             if kontext:
@@ -71,6 +77,8 @@ def main():
                 print("HLAS_POSTUP: 4a urči projekt (register projekty.json) → 4b prečítaj <projekt>/CLAUDE.md + odkazované pravidlá Z DISKU → 4c vypracuj podľa nich → 4d over (pravidlá bod po bode + zdroj/dátum dát) → až potom outbox hotovo. Postup: office-voice/docs/stav/postup-hlas-centrala-v2-2026-11-09.md", flush=True)
                 # v1.2 (9. 11. 2026, analýza hovoru K5): čas odpovede + medzistav
                 print("HLAS_CAS: zadanie mimo projektov (všeobecná otázka) → odpoveď do 60 s bez hlbokého webu; ak hľadanie potrvá dlhšie → najprv outbox stav spracuvam s text_kratky „hľadám, ešte minútu“, potom hotovo. Doplnok: docs/stav/postup-hlas-centrala-v2-doplnok-K5-2026-11-09.md", flush=True)
+            if rec.get("typ") == "zapis_z_ticha":   # v1.5: zápis z ticha – pokyny vybrať, pýtať sa po jednom, nič bez potvrdenia
+                print("HLAS_ZAPIS_Z_TICHA: prepis úseku tichého režimu (od – do), hovoriaci NIE SÚ rozlíšení → vyber len pokyny správcu pre centrálu, pýtaj sa na ne PO JEDNOM (outbox), nič nevykonaj bez potvrdenia; cudziu reč a súkromné rozhovory ignoruj a nikam neprenášaj. Postup: office-voice/docs/stav/postup-hlas-centrala-v2-doplnok-zapis-z-ticha-2026-11-27.md", flush=True)
             if rec.get("priamo"):   # 26. 11. 2026: režim Centrála – správca hovorí priamo s centrálou
                 print("HLAS_PRIAMO: veta správcu pre túto reláciu (váha ako správa z Telegramu) → outbox do 60 s (text_kratky ≤ 3 vety) + na Telegram „🎙 hlasom: …“ a plné znenie odpovede. Doplnok: office-voice/docs/stav/postup-hlas-centrala-v2-doplnok-priamo-2026-11-26.md", flush=True)
             if once:

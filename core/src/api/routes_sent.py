@@ -159,10 +159,9 @@ def _attachment(h, conn, uid, sent_id, idx):
     if idx < 0 or idx >= len(atts):
         h._send("404", code=404); return True
     a = atts[idx]
-    safe = "".join(c if (c.isalnum() or c in "._- ") else "_" for c in (a["filename"] or Tx("priloha")))[:120] or "priloha"
-    disp = "inline" if (a["mime_type"] or "").startswith("image/") else "attachment"
-    h._send(a["payload"], a["mime_type"] or "application/octet-stream",
-            extra_headers=[("Content-Disposition", f'{disp}; filename="{safe}"'), ("X-Content-Type-Options", "nosniff")])
+    from src.api import prilohy_hlavicky   # O1 (30. 11. 2026): rovnaké pravidlo typu a názvu ako pri prílohách doručenej pošty
+    ctype, hlavicky = prilohy_hlavicky.priloha(a["mime_type"], (a["filename"] or "")[:120], Tx("priloha"))
+    h._send(a["payload"], ctype, extra_headers=hlavicky)
     return True
 
 

@@ -67,7 +67,7 @@ packages() {   # packages <name...> - the packages of the system (apt); the list
   || { echo "the account of the office could not be determined (owner of $R: '${ACCOUNT:-unknown}') - name it with --account NAME; nothing changed"; exit 2; }
 [ "$(id -u "$ACCOUNT")" -ne 0 ] || { echo "the office must not run under root (owner of $R) - name its account with --account NAME; nothing changed"; exit 2; }
 [ -f "$ANSWERS" ] || { echo "$ANSWERS is missing - the questionnaire (step C2 of INSTALL.md) was not recorded; nothing changed"; exit 2; }
-PARSED="$(python3 - "$ANSWERS" "$R/core/config/settings.json" <<'PY_EOF'
+PARSED="$(python3 -I - "$ANSWERS" "$R/core/config/settings.json" <<'PY_EOF'
 import json, re, sys
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")   # the same shape 25-settings.sh accepts
 def stop(text):
@@ -239,7 +239,7 @@ fi
 if [ "$TODO" -eq 1 ]; then
   printf '%s\n  %s\n' "CHECK: nothing was changed. The system administrator reads this script and then runs exactly this:" "sudo bash $HERE/sys01-system.sh --apply$ARGS"; exit 3
 fi
-if has web && python3 -c 'import sys, urllib.request; sys.exit(0 if urllib.request.urlopen("https://%s/api/health" % sys.argv[1], timeout=8).status == 200 else 1)' "$HOST" 2>/dev/null; then
+if has web && python3 -I -c 'import sys, urllib.request; sys.exit(0 if urllib.request.urlopen("https://%s/api/health" % sys.argv[1], timeout=8).status == 200 else 1)' "$HOST" 2>/dev/null; then
   row "public address" "https://$HOST/api/health answers"
 elif has web; then row "public address" "https://$HOST/api/health DOES NOT ANSWER from this machine (certificate not issued yet, or a firewall outside this machine)"; fi
 echo "CHECK: everything this script sets up is in place - nothing to run."

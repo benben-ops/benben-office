@@ -115,7 +115,10 @@ The service sends in the morning (07:00) and in the afternoon (16:00, settings `
 - The service judges **every recipient** (email, Telegram, chat) when proposing and when carrying out. Only these groups are allowed, in this order:
   ADMIN (a person in the application) → SYSTEM (system actions only) → AUTO (people and cases with Auto, with the limits from part 6) → INTERNE (own addresses
   and accounts of the administrator, users of the service) → JEDNORAZOVO (tickets) → otherwise refusal.
-- **Ticket** (one-off permission for a recipient outside the groups): `--actor claude act comm_ticket_set '{"adresa": "…", "dovod": "…"}'` + `confirm`;
+- **Ticket** (one-off permission for a recipient outside the groups): `--actor claude act comm_ticket_set '{"adresa": "…", "dovod": "…"}'` only PROPOSES it -
+  only the administrator can confirm it: in the application, or by replying `ano #<token>` to the bot of the service in Telegram (send them
+  the token); the service refuses `confirm` from the Controller. The same holds for turning Auto of a case on and for changes of people,
+  groups, the Telegram channel and the modes of the safeguard;
   valid 24 h (at most 168), at most 5 a day, administrator only. Propose it **only after the administrator's explicit consent** with the exact recipient.
 - Second layer: `controller/hooks/hook-comm-firewall.py` judges, before the tool runs, `claude_case.py … act send_reply|forward|msg_send|tg_send`
   and the reply of the Telegram plugin (the administrator's chat always passes, any other is judged by the safeguard); on an error or when it cannot find the core, it forbids the sending.
@@ -130,7 +133,7 @@ The service sends in the morning (07:00) and in the afternoon (16:00, settings `
 | Alone (without a question) | Only after the administrator's explicit consent |
 |---|---|
 | start and postpone the signal watcher | sending with the actor `claude` (Review case, corrected text, material, research) |
-| `auto_draft` + `auto_send` + `confirm` with the actor `claude-auto` | a safeguard ticket (`comm_ticket_set`) |
+| `auto_draft` + `auto_send` + `confirm` with the actor `claude-auto` (only a proposal created by the same actor) | a safeguard ticket (`comm_ticket_set`) - the Controller only proposes it, the administrator confirms |
 | read actions (`actions`, `context`, `auto_draft`, `tasks_open`, `list_cases`, `trash_open`) | records of tasks, events, notes, changing Auto of a case, restoring messages from Trash (`restore_mail`), watching a sender with a case name (`watch_sender`) |
 | `read` for Review case | anything the safeguard or a permission refused |
 | `preskumat_clear.py` after handling | changing the settings of the service or the Controller |

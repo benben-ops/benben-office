@@ -40,7 +40,7 @@ class TSablonyOpravneni(unittest.TestCase):
         r = v6.run_action(self.conn, uid, "osoba_sablona_pouzi", args, actor=actor)
         if not r.get("ok"):
             return r
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)
 
     def _audit(self, action):
         return [dict(r) for r in self.conn.execute("SELECT actor, target, detail FROM audit_log WHERE action=? ORDER BY id", (action,))]
@@ -82,7 +82,7 @@ class TSablonyOpravneni(unittest.TestCase):
         navrh = v6.run_action(self.conn, U, "osoba_sablona_pouzi", {"osoba_id": self.bez, "sablona": "ziak"}, actor="chat")
         for r in n["rozdiely"]:                                                                # návrh vypíše rozdiely
             self.assertIn(r["text"], navrh["proposal"]["label"])
-        c = orch.confirm_action(U, navrh["proposal"]["token"], actor="chat")
+        c = helpers.potvrd_ako_clovek(U, navrh["proposal"]["token"], actor="chat")
         self.assertTrue(c["ok"], c); self.conn.commit()
         self.assertEqual((c["result"]["result"]["zmenene"], c["result"]["result"]["rozdiely"]), (len(n["rozdiely"]), [r["text"] for r in n["rozdiely"]]))
         o = km.osoba_get(self.conn, self.bez)

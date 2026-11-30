@@ -17,6 +17,7 @@ from src.store import db
 from src.ai import engine, jazyk_vystupov, sanitize
 from src.api import serialize
 from src.modules import actions
+from src.modules import povod   # O6 (30. 11. 2026): overený ľudský pôvod potvrdenia
 from src.i18n import Tx, Txi, Tx_
 
 MAX_ROUNDS = 5            # max kôl AI↔server (bounded loop proti runaway/tokenom)
@@ -312,11 +313,25 @@ def popis_akcie(spec):
     return Tx(spec["label"])
 
 
-def _mint_proposal(conn, user_id, name, args, spec):
-    """Uloží navrhnutú WRITE akciu do DB (prežije reštart) a vráti popis pre UI."""
+def _akter(actor):
+    return str(actor or "").strip().lower()
+
+
+def _stlpec_aktera(conn):
+    """Stĺpec chat_proposals.actor dopĺňa migrácia pri štarte služby (db_schema_v6.COLUMNS_V6). Skript centrály (scripts/claude_case.py)
+    však pracuje nad databázou bežiacej služby aj skôr, než ju reštart prevedie – chýbajúci stĺpec sa preto doplní tou istou migráciou tu."""
+    if "actor" not in db._columns(conn, "chat_proposals"):
+        from src.store import db_schema_v6
+        db_schema_v6.ensure_columns(conn)
+        conn.commit()
+
+
+def _mint_proposal(conn, user_id, name, args, spec, actor="chat"):
+    """Uloží navrhnutú WRITE akciu do DB (prežije reštart) a vráti popis pre UI. O6 (30. 11. 2026): k návrhu sa uloží aktér, ktorý ho vytvoril."""
+    _stlpec_aktera(conn)
     token = secrets.token_urlsafe(18)
-    conn.execute("INSERT INTO chat_proposals(token,user_id,name,args,ts) VALUES (?,?,?,?,?)",
-                 (token, user_id, name, json.dumps(args, ensure_ascii=False), _now()))
+    conn.execute("INSERT INTO chat_proposals(token,user_id,name,args,ts,actor) VALUES (?,?,?,?,?,?)",
+                 (token, user_id, name, json.dumps(args, ensure_ascii=False), _now(), _akter(actor)))
     conn.commit()
     # krok 4e (23. 11. 2026): popis akcie v tabuľke ALLOWED_ACTIONS ostáva slovenský (je aj popisom nástroja pre AI – orchestrator_v6.registry);
     # pre človeka (tlačidlo návrhu, odpoveď robota v Telegrame) sa prekladá tu
@@ -440,6 +455,32 @@ def chat_turn(user_id, thread_id, question):
         conn.close()
 
 
+def _zuzuje_hranice(row):
+    """Vypnutie Auto prípadu (`case_auto_set` s `on` = false) hranice poistky len zužuje – je to vypínač, ktorý musí centrále ostať
+    (pokyn správcu „vypni auto“). Zapnutie a všetky ostatné akcie hraníc ostávajú len na človeku."""
+    if row["name"] != "case_auto_set":
+        return False
+    try:
+        return json.loads(row["args"] or "{}").get("on") is False
+    except Exception:
+        return False
+
+
+def _potvrdenie_zamietnute(row, user_id, actor, cutoff):
+    """O6 (30. 11. 2026): smie tento aktér návrh potvrdiť? → None alebo dôvod zamietnutia (návrh pri zamietnutí ostáva – nespáli sa).
+    Človek s overeným pôvodom (relácia prehliadača, príkaz Telegramu) potvrdí každý svoj návrh. Bez neho: akciu, ktorá mení hranice
+    komunikačnej poistky (`len_clovek` v registri), nepotvrdí nikto – ani aktér, ktorý ju navrhol; ostatné akcie len ten istý aktér
+    (claude-auto teda potvrdí iba návrh, ktorý sám vytvoril). Meno aktéra samo nič nedokazuje (src/modules/povod.py).
+    Neplatný, vypršaný alebo cudzí návrh tu neposudzuje – rieši ho volajúci ako doteraz."""
+    if not row or (row["ts"] or "") < cutoff or row["user_id"] != user_id or povod.overeny():
+        return None
+    if (ALLOWED_ACTIONS.get(row["name"]) or {}).get("len_clovek") and not _zuzuje_hranice(row):
+        return Tx("akciu {name} vykoná len človek s overeným pôvodom – potvrď ju v aplikácii alebo príkazom v Telegrame", name=row["name"])
+    if _akter(row["actor"]) != _akter(actor):
+        return Tx("návrh vytvoril iný aktér – potvrdiť ho smie len ten istý aktér alebo človek v aplikácii")
+    return None
+
+
 def confirm_action(user_id, token, actor="chat"):
     """Vykoná predtým navrhnutú WRITE akciu po potvrdení userom (z chat_proposals). Re-validuje ownership + TTL.
     actor ∈ chat|telegram|mcp — V6 akcie (actor_arg) ho dostanú do auditu; V5 akcie ostávajú actor=chat."""
@@ -448,7 +489,11 @@ def confirm_action(user_id, token, actor="chat"):
     cutoff = (datetime.now(timezone.utc) - timedelta(seconds=_PROPOSAL_TTL)).isoformat()
     conn = db.get_conn()
     try:
-        row = conn.execute("SELECT user_id, name, args, ts FROM chat_proposals WHERE token=?", (token,)).fetchone()
+        _stlpec_aktera(conn)
+        row = conn.execute("SELECT user_id, name, args, ts, actor FROM chat_proposals WHERE token=?", (token,)).fetchone()
+        zamietnute = _potvrdenie_zamietnute(row, user_id, actor, cutoff)   # O6: pôvod a aktér potvrdenia – pred spotrebovaním návrhu
+        if zamietnute:
+            return {"ok": False, "error": zamietnute}
         conn.execute("DELETE FROM chat_proposals WHERE (token=? AND user_id=?) OR ts < ?", (token, user_id, cutoff))  # spotrebuj LEN vlastný + TTL cleanup (V6: cudzí pokus token nespáli)
         conn.commit()
         if not row or (row["ts"] or "") < cutoff:

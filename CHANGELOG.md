@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.19.1 - 2026-11-30
+Security release after a full audit of version 0.19.0. Update is recommended for every installation.
+- Attachments - only PNG, JPEG, GIF and WebP images open in the browser window; every other type (SVG and HTML included) is offered
+  for download as a plain file, and the answer carries a restrictive content policy. The file name set by the sender can no longer add
+  headers to the answer, and an attachment with accented letters in its name downloads again.
+- Mail - the text of a received or sent message and the summaries written by the AI are cleaned strictly before they are shown: no
+  control attributes, styles or form elements, so a message cannot place its own controls into the application. Task check boxes inside
+  such a text are shown as plain bullets. Links opened from a message no longer hand the application window to the opened page.
+- Sign-in - the limit of attempts for a password reset and for accepting an invitation is counted for the address of the client only;
+  a stranger can no longer turn them off for everybody.
+- Mail - finding a message again by its Message-ID cannot be changed by the content of that header, and it looks only into the
+  mailboxes of the user who asked. Actions over a message skip a mailbox that does not belong to the user.
+- API keys - sending mail with an API key goes through the communication safeguard and is recorded as a machine, not as a person;
+  sending drafts in bulk with a key is refused; a key without the write scope can no longer upload files.
+- Communication safeguard - actions that move its borders (one-off permission for a recipient, turning Auto of a case on, people,
+  groups, the Telegram channel, the modes of the safeguard) are carried out only when confirmed by a person: in the application or by
+  a command in Telegram. An AI actor can still propose them, and can still turn Auto of a case off. A proposal can be confirmed only by
+  the actor that created it or by a person.
+- Controller - the template of permissions no longer allows `tmux` and `git log/diff` with free arguments without asking, and it
+  denies running code given on the command line. Existing installations of the Controller keep their own settings; compare them with
+  the template.
+- Installation - the system script runs its embedded Python in isolated mode.
+- Memory - the name of a hand-over is checked and cannot lead outside the folder of hand-overs; the files are readable by the owner only.
+- Interface - text placed into attributes is escaped including quotation marks.
+- Controller - the watcher of the voice queue 1.5: a record of the type "note from silence" wakes the Controller as one task, and the
+  transcripts of that silent section are not attached a second time.
+- Licence: AGPL-3.0 (file `LICENSE`). The installation guide gives the address of the public repository.
+Not verified: the behaviour of the new permission rules in the program Claude; the attachments in a browser other than Chrome.
+
 ## 0.19.0 - 2026-11-27
 New: handled by automation, the automation journal, archive on ordinary mailboxes, the MCP module.
 - Mail - "handled - auto": a message that the AI marked as needing action or waiting gets the label "✔ handled - auto" with the reason

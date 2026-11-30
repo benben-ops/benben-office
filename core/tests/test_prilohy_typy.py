@@ -98,7 +98,7 @@ class Zaklad(unittest.TestCase):
 
     def _act(self, name, args, actor="chat", uid=U):
         r = v6.run_action(self.conn, uid, name, args, actor=actor)
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor) if r.get("ok") else r
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor) if r.get("ok") else r   # O6 (30. 11. 2026)
 
     def _audit(self, action):
         return self.conn.execute("SELECT user_id, actor, target, detail FROM audit_log WHERE action=? ORDER BY id", (action,)).fetchall()

@@ -59,8 +59,8 @@ function caseCardHtml(c, opts){
               ${(c.new_since>0)?`<span class="vchip" style="background:#2563EB22;color:#2563EB" title="${Tx('nových správ od poslednej AI analýzy')}">${Tx('🔵 ${c.new_since} nových', {'c.new_since': c.new_since})}</span>`:''}
             </div>
           </div>
-          <div class="c-ai md">✦ ${renderMD(c.ai_summary || c.ai)}</div>
-          ${c.ai_recommendation?`<div class="c-ai md" style="border-left-color:var(--p-act);background:#FFF8E7">🎯 ${renderMD(c.ai_recommendation)}</div>`:''}
+          <div class="c-ai md">✦ ${renderMD(c.ai_summary || c.ai, true)}</div>
+          ${c.ai_recommendation?`<div class="c-ai md" style="border-left-color:var(--p-act);background:#FFF8E7">🎯 ${renderMD(c.ai_recommendation, true)}</div>`:''}
           ${caseActionsBlock(c)}
           <div class="c-stats">
             <div>${Tx('<b>${c.mails}</b> mailov', {'c.mails': c.mails})}</div><div>${Tx('<b>${c.tasks}</b> úloh', {'c.tasks': c.tasks})}</div><div>${Tx('<b>${c.days}</b> dní', {'c.days': c.days})}</div>
@@ -232,7 +232,7 @@ async function loadCaseContext(id){
     const items = (secs[k]||[]).filter(x => x.layer!=='*' && (x.content||'').trim());
     if(!items.length) return '';
     return `<div style="margin:8px 0"><div style="font-weight:700;color:var(--ink);font-size:13px">${CTX_TITLES[k]}</div>
-      ${items.map(x=>`<div class="c-ai md" style="margin:4px 0">${lay(x.layer)}${renderMD(x.content)}</div>`).join('')}</div>`;
+      ${items.map(x=>`<div class="c-ai md" style="margin:4px 0">${lay(x.layer)}${renderMD(x.content, true)}</div>`).join('')}</div>`;
   }).join('');
   const addr = a => { a = String(a||''); return /^tg:/i.test(a) ? `📱 Telegram ${esc(a.slice(3))}` : (a.indexOf('@')>0 ? `✉️ ${esc(a)}` : esc(a)); };
   const parties = (res.parties||[]).filter(p=>p.case_id!=='*');

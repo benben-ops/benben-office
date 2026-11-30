@@ -98,6 +98,10 @@ def handle_post(h, path, payload):
     if path == "/api/task_action" and payload.get("type") == "bulk":
         return _json(h, tasks_bulk.bulk(uid, payload.get("op"), payload.get("ids")))
     if path == "/api/draft_action" and payload.get("action") in ("bulk_dismiss", "bulk_send"):
+        if payload.get("action") == "bulk_send":   # O5 (30. 11. 2026): hromadné odoslanie konceptov len človek v prehliadači; kľúč API posiela po jednom cez poistku
+            from src.api import routes_v6b
+            if routes_v6b.len_relacia(h):
+                return True
         fn = drafts_bulk.bulk_dismiss if payload.get("action") == "bulk_dismiss" else drafts_bulk.bulk_send
         return _json(h, fn(uid, payload.get("ids")))
     return False

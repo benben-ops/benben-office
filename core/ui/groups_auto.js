@@ -95,7 +95,7 @@
     }
     A.running = null;
     if (['case','policy'].includes(p.action)) { toast(Tx('${1}: ${r.affected} z ${r.n} mailov — obnovujem', {1: p.action==='case'?Tx('🗂️ Sledované prípady'):'✉️ Policy', 'r.affected': r.affected, 'r.n': r.n}), 4); setTimeout(() => location.reload(), 900); return; }
-    if (!applied.length) { toast('⚠️ ' + (failed.length ? Tx('nič sa nepodarilo: ') + esc(failed[0].error||'') : Tx('nič sa nevykonalo')), 6); rerender(); return; }
+    if (!applied.length) { toast('⚠️ ' + (failed.length ? Tx('nič sa nepodarilo: ') + (failed[0].error||'') : Tx('nič sa nevykonalo')), 6); rerender(); return; }
     applyLocal(p.action, applied);
     const txt = `${r.label || p.action}: ${applied.length}` + (failed.length ? Tx(' · ${failed.length} zlyhalo (čaká na opakovanie)', {'failed.length': failed.length}) : '');
     const inv = window.Bulk && Bulk.INVERSE[p.action];
@@ -116,7 +116,7 @@
   async function doUndo(){
     const u = A.undo; if (!u) return; hideUndo();
     const res = await Bulk.runBatch(u.inv, u.entries);
-    if (!res.applied.length) { toast(Tx('⚠️ Späť sa nepodarilo') + (res.failed.length ? ': ' + esc(res.failed[0].error||'') : ''), 6); return; }
+    if (!res.applied.length) { toast(Tx('⚠️ Späť sa nepodarilo') + (res.failed.length ? ': ' + (res.failed[0].error||'') : ''), 6); return; }
     applyLocal(u.inv, res.applied); toast(Tx('↶ Späť: ') + (Bulk.LABEL[u.inv]||u.inv) + ': ' + res.applied.length, 5);
   }
 

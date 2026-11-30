@@ -57,7 +57,7 @@ class TViacProfilov(unittest.TestCase):
         r = v6.run_action(self.conn, uid, "osoba_set", args, actor=actor)
         if not r.get("ok"):
             return r
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)
 
     def _set(self, hodnota, oid=None, **dalsie):
         return self._act({"osoba_id": oid or self.helka, "dalsie_profily": hodnota, **dalsie})

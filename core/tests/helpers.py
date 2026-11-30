@@ -354,3 +354,13 @@ def audit_rows(conn, action=None, target=None):
     if target:
         sql += " AND target=?"; args.append(target)
     return conn.execute(sql + " ORDER BY id", args).fetchall()
+
+
+def potvrd_ako_clovek(user_id, token, actor="chat"):
+    """30. 11. 2026 (bezpečnostné opravy – vlna 1, O6): potvrdenie návrhu tak, ako ho dá človek – s overeným pôvodom (relácia prehliadača).
+    Bez neho `orchestrator.confirm_action` nevykoná akcie meniace hranice komunikačnej poistky a návrh potvrdí len aktér, ktorý ho vytvoril.
+    Testy, ktoré skúšajú samotnú akciu (jej overenia, zápis, audit), potvrdzujú tadiaľto; meno aktéra ide do akcie bez zmeny."""
+    from src.ai import orchestrator
+    from src.modules import povod
+    with povod.s_povodom("relacia", user_id):
+        return orchestrator.confirm_action(user_id, token, actor=actor)

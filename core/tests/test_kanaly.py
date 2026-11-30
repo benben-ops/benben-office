@@ -92,7 +92,7 @@ class TKanaly(unittest.TestCase):
         self.conn.commit()
         if not r.get("ok"):
             return r
-        c = orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        c = helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)   # O6 (30. 11. 2026): pravidlá skupín a kanála mení len potvrdenie človeka
         return c["result"] if isinstance(c.get("result"), dict) and "ok" in c["result"] else c   # výsledok vykonania akcie {ok, result | error}
 
     def _api(self, role="admin", uid=U):

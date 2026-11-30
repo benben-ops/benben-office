@@ -90,12 +90,9 @@ def handle_get(h, path):
         return _json(h, {"ok": False, "error": Tx("nenájdené")}, 404)
     with open(real, "rb") as f:
         data = f.read()
-    ctype = a["mime_type"] or "application/octet-stream"; fname = (a["filename"] or "priloha").replace('"', "")
-    h.send_response(200)
-    h.send_header("Content-Type", ctype); h.send_header("Content-Length", str(len(data)))
-    h.send_header("Content-Disposition", f'{"inline" if ctype.startswith("image/") else "attachment"}; filename="{fname}"')
-    h.send_header("Cache-Control", "private, max-age=300"); h.send_header("X-Content-Type-Options", "nosniff"); h.send_header("X-Frame-Options", "DENY")
-    h.end_headers(); h.wfile.write(data)
+    from src.api import prilohy_hlavicky   # O1 (30. 11. 2026): v okne len pevný zoznam obrázkov, bezpečný názov, odpoveď cez _send + sandbox
+    ctype, hlavicky = prilohy_hlavicky.priloha(a["mime_type"], a["filename"])
+    h._send(data, ctype, extra_headers=hlavicky)
     return True
 
 
@@ -293,6 +290,9 @@ def do_put(h):
     path = h.path.split("?", 1)[0]
     if not h._auth_user():
         return _json(h, {"error": "unauthorized"}, 401)
+    from src.api import routes_v6b   # O5 (30. 11. 2026): kľúč API bez rozsahu write cez PUT nezapisuje (výnimka: most Telegramu a /api/tg/media)
+    if routes_v6b.put_forbids(h, alias(path)):
+        return
     from src.api import routes_draft_prilohy   # 18. 11. 2026: súbor z počítača k navrhnutej odpovedi
     if routes_draft_prilohy.handle_put(h, path):
         return

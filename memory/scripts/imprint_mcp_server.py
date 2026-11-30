@@ -1735,6 +1735,28 @@ def _dual_write_v3(legacy_imprint_id, args, ai_model, cwd, resolution,
 # F.0. HANDOFF TOOLS — per-context session handoff management
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+_HANDOFF_SLUG_RE = re.compile(r"[\w][\w.-]{0,79}")   # písmená (aj s diakritikou), číslice, _ . - ; žiadna lomka, žiadne úvodné „.“
+
+
+def _handoff_path(handoffs_dir, slug):
+    """Cesta k súboru handoffu. ValueError, keď slug nemá povolený tvar alebo výsledná cesta (aj cez odkaz)
+    neleží v priečinku handoffov – bezpečnostný audit 30. 11. 2026, nález S3 (prechod adresárom)."""
+    if not isinstance(slug, str) or not _HANDOFF_SLUG_RE.fullmatch(slug):
+        raise ValueError("slug má nepovolený tvar: povolené sú písmená, číslice a znaky _ . - "
+                         "(prvý znak písmeno, číslica alebo _; najviac 80 znakov; bez lomky a bez '..')")
+    path = os.path.join(handoffs_dir, f"{slug}.md")
+    if not os.path.realpath(path).startswith(os.path.realpath(handoffs_dir) + os.sep):
+        raise ValueError("slug vedie mimo priečinka handoffov – odmietnuté")
+    return path
+
+
+def _open_600(path):
+    """Otvorí súbor na zápis s právami 600 (nový tak vznikne, existujúci sa zúži)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)
+    return os.fdopen(fd, "w", encoding="utf-8")
+
+
 def handle_save_handoff(args):
     """Uloží handoff do context-specific súboru, handoff-latest.md a INDEX.md registra."""
     content = args.get("content", "")
@@ -1747,11 +1769,11 @@ def handle_save_handoff(args):
         raise ValueError("slug je povinný parameter (napr. 'technológia-example-partner')")
 
     handoffs_dir = os.path.expanduser("~/.claude/handoffs")
+    context_path = _handoff_path(handoffs_dir, slug)   # kontrola tvaru a miesta PRED akýmkoľvek zápisom
     os.makedirs(handoffs_dir, exist_ok=True)
 
     # 1. Context-specific súbor
-    context_path = os.path.join(handoffs_dir, f"{slug}.md")
-    with open(context_path, "w", encoding="utf-8") as f:
+    with _open_600(context_path) as f:
         f.write(content)
 
     # 2. handoff-latest.md — pôvodný obsah + INDEX sekcia na konci
@@ -1764,7 +1786,7 @@ def handle_save_handoff(args):
         f"Načítaj kontext: `mcp__imprint-server__nacitaj_kontext` so `slug=\"{slug_esc}\"`\n"
     )
     latest_path = os.path.expanduser("~/.claude/handoff-latest.md")
-    with open(latest_path, "w", encoding="utf-8") as f:
+    with _open_600(latest_path) as f:
         f.write(content + index_ref)
 
     # 3. INDEX.md — aktualizuj alebo vytvor
@@ -1787,10 +1809,10 @@ def handle_save_handoff(args):
                 break
         if not updated:
             lines.append(new_entry)
-        with open(index_path, "w", encoding="utf-8") as f:
+        with _open_600(index_path) as f:
             f.writelines(lines)
     else:
-        with open(index_path, "w", encoding="utf-8") as f:
+        with _open_600(index_path) as f:
             f.write("# Handoff Register — všetky projekty\n")
             f.write("Načítaj kontext: `mcp__imprint-server__nacitaj_kontext(slug=...)`\n\n")
             f.write("| Projekt | Posledná session | Popis |\n")
@@ -1838,7 +1860,7 @@ def handle_nacitaj_kontext(args):
         })
 
     # 1. Handoff súbor
-    handoff_path = os.path.join(handoffs_dir, f"{slug}.md")
+    handoff_path = _handoff_path(handoffs_dir, slug)
     handoff_content = None
     if os.path.exists(handoff_path):
         with open(handoff_path, "r", encoding="utf-8") as f:

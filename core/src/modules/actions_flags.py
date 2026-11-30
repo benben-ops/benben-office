@@ -31,8 +31,9 @@ def _row(conn, rowid, user_id):
 def _imap_locations(conn, user_id, r):
     """Fyzické kópie mailu ako [(acc_dict, uid)] — PRIMÁRNY účet (emails.account_id) prvý.
     Zdroj = email_locations (catch-all doručuje 1 mail do N schránok); fallback = pár
-    (account_id, raw_uid) priamo z emails riadku, ak location chýba (staré/archivované riadky)."""
-    accs = _accounts()
+    (account_id, raw_uid) priamo z emails riadku, ak location chýba (staré/archivované riadky).
+    O4 (30. 11. 2026): len účty volajúceho – poloha v účte, ktorý mu nepatrí, sa preskočí (úkon sa cudzej schránky nedotkne)."""
+    accs = {a["id"]: a for a in db.list_accounts(conn, user_id)}
     out, seen = [], set()
     for l in db.get_locations(conn, user_id, r["id"], primary_account_id=r["account_id"]):
         acc = accs.get(l["account_id"])

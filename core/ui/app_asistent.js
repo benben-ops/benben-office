@@ -46,7 +46,7 @@ async function asstLoadHistory(){
   if(!h.length){ _asstEmpty(); return; }
   box.innerHTML=h.map(m=> m.role==='user'
     ? `<div class="eko-msg me">${esc(m.text)}</div>`
-    : `<div class="eko-msg ai">${renderMD(m.text)}</div>`).join('');
+    : `<div class="eko-msg ai">${renderMD(m.text, true)}</div>`).join('');
   box.scrollTop=box.scrollHeight;
 }
 function asstSwitchThread(tid){ if(!tid||tid===state.asstThread) return; state.asstThread=tid; asstLoadHistory(); }
@@ -79,7 +79,7 @@ async function asstSend(){
   clearInterval(tmr); inp.disabled=false; inp.focus();
   const pend=box&&box.querySelector('.eko-msg.ai.pending');
   if(!res||!res.ok){ if(pend){pend.classList.remove('pending'); pend.textContent='⚠️ '+((res&&res.error)||Tx('chat zlyhal'));} toast('⚠️ '+((res&&res.error)||Tx('zlyhalo'))); return; }
-  if(pend){ pend.classList.remove('pending'); pend.innerHTML = renderMD(res.reply||Tx('(bez odpovede)')) + asstProposalsHTML(res.proposed_actions); }
+  if(pend){ pend.classList.remove('pending'); pend.innerHTML = renderMD(res.reply||Tx('(bez odpovede)'), true) + asstProposalsHTML(res.proposed_actions); }
   if(box) box.scrollTop=box.scrollHeight;
   asstLoadThreads();   // po prvej správe sa vlákno objaví v zozname s titulkom
 }
@@ -159,7 +159,7 @@ async function showBriefing(){
         <div class="m-subj">${Tx('✦ Ranný briefing')}</div>
         <div class="m-date">${new Date().toLocaleDateString(I18N.loc)}</div>
       </div>
-      <div class="modal-body md">${renderMD(res.briefing)}</div>
+      <div class="modal-body md">${renderMD(res.briefing, true)}</div>
     </div>`;
   modal.classList.remove('hidden');
 }

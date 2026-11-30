@@ -57,6 +57,8 @@ def _addr_parts(header_value):
 # Charset-robustné dekódovanie tela: deklarovaný → bežné SK/CZ kódovania → najmenej-�.
 _CHARSET_FALLBACK = ["utf-8", "windows-1250", "iso-8859-2", "windows-1252", "iso-8859-1"]
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_MID_ZAKAZANE_RE = re.compile(r'["\\\x00-\x1f\x7f]')   # O4: znaky, ktoré by v reťazci IMAP v úvodzovkách ukončili alebo zmenili argument
+_NAZOV_CTRL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")   # názov prílohy: všetky riadiace znaky vrátane CR, LF a tabulátora
 
 
 def _decode_bytes(payload, declared=None):
@@ -210,6 +212,7 @@ def _extract_attachments(msg):
             continue
         cid_clean = (cid or "").strip().strip("<>") or None
         fname = _decode(filename) if filename else (f"inline-{cid_clean}" if cid_clean else f"inline-{ctype.replace('/', '_')}")
+        fname = _NAZOV_CTRL_RE.sub("", fname) or f"inline-{ctype.replace('/', '_')}"   # O1 (30. 11. 2026): názov určuje odosielateľ – bez CR, LF a ostatných riadiacich znakov
         out.append({
             "filename": fname,
             "mime_type": ctype,
@@ -757,10 +760,16 @@ def fetch_full_one(account, uid, settings, folder="INBOX"):
 
 def find_uid_by_message_id(account, message_id, folder="INBOX"):
     """Self-heal: nájde UID správy podľa RFC822 Message-ID (UID SEARCH HEADER, read-only,
-    vlastné spojenie). Vracia int UID alebo None. Overené na Gmail aj Websupport IMAP."""
+    vlastné spojenie). Vracia int UID alebo None. Overené na Gmail aj Websupport IMAP.
+    O4 (30. 11. 2026): Message-ID je hlavička od odosielateľa a imaplib argumenty do úvodzoviek neobaľuje (IMAP4._command ich len
+    spojí medzerou) → hodnota s úvodzovkou, spätnou lomkou alebo riadiacim znakom (CR, LF, …) sa odmietne (None, bez spojenia),
+    ostatné ide ako jeden reťazec v úvodzovkách – podmienky hľadania sa z nej zmeniť nedajú."""
+    mid = str(message_id or "")
+    if not mid or _MID_ZAKAZANE_RE.search(mid):
+        return None
     conn = open_inbox(account, folder)
     try:
-        typ, data = conn.uid("SEARCH", None, "HEADER", "Message-ID", str(message_id))
+        typ, data = conn.uid("SEARCH", None, "HEADER", "Message-ID", '"%s"' % mid)
         if typ != "OK" or not data or not data[0]:
             return None
         uids = data[0].split()

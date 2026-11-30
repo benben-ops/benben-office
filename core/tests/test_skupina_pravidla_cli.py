@@ -50,7 +50,7 @@ class TSkupinaPravidlaCli(unittest.TestCase):
         r = v6.run_action(self.conn, U, name, args, actor="chat")
         self.conn.commit()
         self.assertTrue(r.get("ok"), r)
-        orch.confirm_action(U, r["proposal"]["token"], actor="chat")
+        helpers.potvrd_ako_clovek(U, r["proposal"]["token"], actor="chat")
         self.conn.commit()
 
     def _cli(self, *args):

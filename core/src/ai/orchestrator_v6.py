@@ -326,6 +326,19 @@ ACTIONS.update(actions_udalosti.ACTIONS)
 from src.ai import actions_kos   # 25. 11. 2026: trash_open, restore_mail — Kôš/Archív pre centrálu (obnova omylom zmazaných správ)
 ACTIONS.update(actions_kos.ACTIONS)
 
+# O6 (30. 11. 2026): akcie, ktoré menia hranice komunikačnej poistky (komu smie AI a služba písať, čím a v akom režime). Navrhnúť ich smie
+# každý aktér ako doteraz; VYKONAJÚ sa len pri overenom ľudskom pôvode potvrdenia (src/modules/povod.py – relácia prehliadača, príkaz
+# Telegramu správcu). Jeden príznak v registri (`len_clovek`), jedna kontrola pri vykonaní (orchestrator.confirm_action). Nová akcia
+# osoba_* / skupina_* / comm_* / tg_kanal_* sem patrí tiež (stráži tests/test_bezp_poistka_povod.py).
+HRANICE_POISTKY = (
+    "comm_ticket_set", "case_auto_set",
+    "osoba_set", "osoba_nova", "osoba_opravnenie_set", "osoba_kanal_add", "osoba_kanal_del", "osoba_nastroj_set", "osoba_priloha_set", "osoba_sablona_pouzi",
+    "skupina_set", "skupina_priloha_set", "skupina_clen_add", "skupina_clen_del",
+    "tg_kanal_set", "comm_povod_rezim_set", "comm_system_rezim_set",
+)
+for _meno in HRANICE_POISTKY:
+    ACTIONS[_meno]["len_clovek"] = True
+
 # Schémy pôvodných V5 akcií (len pre MCP tools/list — orchestrator.py ich validuje po svojom)
 LEGACY_SCHEMAS = {
     "list_mails": {"folder": {"type": "str", "enum": ("archived", "trash")}, "state": {"type": "str", "enum": ("unread", "read")},
@@ -436,7 +449,7 @@ def run_action(conn, user_id, name, args, actor="chat"):
     ok, err = orch._validate_write_args(name, args, conn, user_id, actor=actor, stage="navrh")   # F1 firewall: actor rozhoduje o skupine
     if not ok:
         return {"ok": False, "error": err}
-    return {"ok": True, "kind": "write", "name": name, "proposal": orch._mint_proposal(conn, user_id, name, args, spec),
+    return {"ok": True, "kind": "write", "name": name, "proposal": orch._mint_proposal(conn, user_id, name, args, spec, actor=actor),
             "hint": Tx("vykoná sa až po potvrdení (confirm token)")}
 
 

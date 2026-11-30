@@ -6,6 +6,7 @@
 - login_allowed / login_failed / login_ok: okno 5 zlyhaní / 5 min per IP+e-mail (pôvodné z app.py) + lockout
   per účet (e-mail, bez ohľadu na existenciu — žiadna enumerácia): po 5 zlyhaniach 30 s, potom ×2, strop 15 min
   (auth.lockout_base_sec). Audit login_failed / login_locked. Hláška generická.
+  Kľúče LEN_OKNO (`__reset__`, `__invite__` – obnova hesla a pozvánky, 30. 11. 2026): len okno podľa adresy klienta, bez zámku.
 - filter_settings: globálne kľúče (auth.admin_keys — prefixy) smie zapísať len admin (spec F5 bod 2 rozšírenie).
 - scope_user_id: admin → None (všetky účty), inak id volajúceho (run_fetch/run_sync filter).
 """
@@ -24,6 +25,9 @@ LOCKOUT_THRESHOLD = 5         # zlyhaní per účet → lockout
 LOCKOUT_CAP_SEC = 900         # strop lockoutu (15 min)
 LOCKOUT_BASE_DEFAULT = 30
 ORIGIN_EXEMPT_PATHS = ("/api/auth/login",)   # jediný POST bez Origin/Referer aj bez Bearer
+# O3 (30. 11. 2026): spoločné kľúče verejných ciest (obnova hesla, prijatie pozvánky) – len okno pokusov podľa adresy klienta.
+# Zámok „účtu“ by tu bol jeden pre celý svet: päť požiadaviek od kohokoľvek by obnovu hesla a pozvánky vyplo všetkým.
+LEN_OKNO = ("__reset__", "__invite__")
 GENERIC_LOGIN_ERROR = Tx_("nesprávny e-mail alebo heslo")
 THROTTLE_ERROR = Tx_("príliš veľa pokusov — skús o pár minút")
 
@@ -118,8 +122,8 @@ def lockout_state(email):
 
 def login_allowed(ip, email):
     """False = odmietni 429 (okno per IP+e-mail vyčerpané alebo účet v lockoute). Pokusy počas lockoutu
-    sa nepočítajú ani neauditujú (žiadny spam auditu pri brute-force)."""
-    if lockout_state(email)[0]:
+    sa nepočítajú ani neauditujú (žiadny spam auditu pri brute-force). Kľúče LEN_OKNO: len okno podľa adresy klienta."""
+    if email not in LEN_OKNO and lockout_state(email)[0]:
         return False
     now = _clock()
     with _lock:
@@ -133,6 +137,12 @@ def login_failed(ip, email, user_id=None):
     lockout base·2^(n-threshold) s, strop LOCKOUT_CAP_SEC. Audit login_failed (+ login_locked)."""
     now = _clock()
     em = (email or "").strip().lower()
+    if em in LEN_OKNO:   # O3: obnova hesla / pozvánka – pokus sa počíta len do okna tejto adresy klienta, zámok pre všetkých nevzniká
+        with _lock:
+            _attempts.setdefault(_key(ip, em), []).append(now)
+            fails = len(_attempts[_key(ip, em)])
+        _audit("login_failed", em, f"ip={ip} fails={fails}", user_id)
+        return 0
     with _lock:
         _attempts.setdefault(_key(ip, em), []).append(now)
         st = _lockouts.setdefault(em, {"fails": 0, "until": 0})

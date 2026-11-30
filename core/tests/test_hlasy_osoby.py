@@ -15,7 +15,7 @@ from unittest import mock
 
 os.environ["OFFICE_AI_NOTIFY"] = "0"
 
-from tests import test_auto_odpoved as tao, test_hlas_odpoved as tho   # noqa: E402
+from tests import helpers, test_auto_odpoved as tao, test_hlas_odpoved as tho   # noqa: E402
 from src.store import db   # noqa: E402
 from src.ai import orchestrator as orch, orchestrator_v6 as v6   # noqa: E402
 from src.modules import auto_sluzba, case_auto, centrala_instalacia, centrala_zamietnutia as cz   # noqa: E402
@@ -96,7 +96,7 @@ class Zaklad(tho.Zaklad):
     def act(self, name, args, actor="ui", uid=U):
         r = v6.run_action(self.conn, uid, name, dict(args), actor=actor)
         self.conn.commit()
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor) if r.get("ok") and r.get("proposal") else r
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor) if r.get("ok") and r.get("proposal") else r   # O6 (30. 11. 2026)
 
     def vyber(self, kluc):
         r = self.act("osoba_set", {"osoba_id": self.helka, "hlas": kluc})

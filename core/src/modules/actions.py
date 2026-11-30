@@ -57,8 +57,8 @@ def fetch_full_with_heal(conn, user_id, r, settings=None):
             res = None
         if res:
             return res
-    # self-heal — hľadaj podľa Message-ID, účet riadku prvý
-    accs = _accounts()
+    # self-heal — hľadaj podľa Message-ID, účet riadku prvý; O4 (30. 11. 2026): len v účtoch volajúceho (nie v schránkach iných používateľov)
+    accs = {a["id"]: a for a in db.list_accounts(conn, user_id)}
     order = sorted(accs.values(), key=lambda a: 0 if a["id"] == r["account_id"] else 1)
     for acc in order:
         uid = imap_client.find_uid_by_message_id(acc, r["id"])
@@ -384,9 +384,10 @@ def update_reply_draft(user_id, draft_id, to_addr=None, subject=None, body=None,
         conn.close()
 
 
-def send_reply_draft(user_id, draft_id, actor="ui"):
+def send_reply_draft(user_id, draft_id, actor="ui", cc=None):
     """Odošle draft — volá sa VÝHRADNE po user kliku v priečinku Navrhnuté odpovede (preto actor ui).
-    Idempotentné: už odoslaný/zahodený draft sa znova neodošle."""
+    Idempotentné: už odoslaný/zahodený draft sa znova neodošle.
+    O5 (30. 11. 2026): pri prístupe kľúčom API ho volá routes_v6b.koncept_klucom až po kontrole poistkou (actor mcp, cc = povinná kópia)."""
     conn = db.get_conn()
     try:
         d = _draft_row(conn, draft_id, user_id)
@@ -407,7 +408,7 @@ def send_reply_draft(user_id, draft_id, actor="ui"):
     finally:
         conn.close()
     res = send_reply(e["rowid"], user_id, d["body"], subject=d["subject"],
-                     attach=[{"att_id": i} for i in ids] or None, to_addr=to_override, actor=actor, navrh=priznak)
+                     attach=[{"att_id": i} for i in ids] or None, to_addr=to_override, cc=cc, actor=actor, navrh=priznak)
     if res.get("ok"):
         conn = db.get_conn()
         try:

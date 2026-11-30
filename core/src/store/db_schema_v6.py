@@ -116,6 +116,7 @@ COLUMNS_V6 = {
     "cases": [("level", "INTEGER DEFAULT 1"),         # F3: 1 = sledovaná doména/prípad, 2 = hviezdička
               ("owner_role_id", "TEXT")],             # F3: rola s najvyššou relevanciou (notifikačná matica)
     "sessions": [("last_seen", "TEXT")],             # F5b: idle timeout (NULL = created_at); add-only, authgate/ekoauth kompatibilné
+    "chat_proposals": [("actor", "TEXT")],           # O6 (30. 11. 2026): aktér, ktorý návrh vytvoril (NULL = návrh spred zmeny) – potvrdí ten istý aktér alebo človek
 }
 
 
@@ -123,9 +124,9 @@ def _columns(conn, table):
     return {c[1] for c in conn.execute(f"PRAGMA table_info({table})")}
 
 
-def ensure(conn):
-    """Vytvorí V6 tabuľky + doplní stĺpce. Vracia zoznam pridaných stĺpcov (pre log)."""
-    conn.executescript(SCHEMA_V6)
+def ensure_columns(conn):
+    """Doplní chýbajúce add-only stĺpce COLUMNS_V6 (dá sa volať opakovane) → zoznam pridaných. Volá ho `ensure` pri štarte služby a
+    orchestrátor pred prácou s návrhmi (skript centrály beží nad databázou bežiacej služby aj skôr, než ju reštart prevedie)."""
     added = []
     for table, cols in COLUMNS_V6.items():
         existing = _columns(conn, table)
@@ -133,6 +134,13 @@ def ensure(conn):
             if name not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
                 added.append(f"{table}.{name}")
+    return added
+
+
+def ensure(conn):
+    """Vytvorí V6 tabuľky + doplní stĺpce. Vracia zoznam pridaných stĺpcov (pre log)."""
+    conn.executescript(SCHEMA_V6)
+    added = ensure_columns(conn)
     if "emails.starred" in added:
         conn.execute("UPDATE emails SET starred=1 WHERE flags LIKE '%\\Flagged%'")
     migrate_sender_rules(conn)

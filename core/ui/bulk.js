@@ -170,7 +170,7 @@
       if (!viaAll && res.chranene.length === ids.length) { res.chranene.forEach(id => SEL.ids.add(id)); SEL.pending = { action: action === 'purge' ? 'purge_chranene' : 'delete_chranene', ids: res.chranene }; refresh(); return; }
       toast('⚠️ ' + (action === 'purge' ? Tx('Nič sa natrvalo nevymazalo') : Tx('Nič sa nepresunulo')) + chraneneTxt(res.chranene.length, action), 7); refresh(); return;
     }
-    if (!res.applied.length) { toast('⚠️ ' + (res.failed.length ? Tx('nič sa nepodarilo: ') + esc(res.failed[0].error||'') : Tx('nič sa nevykonalo')), 6); refresh(); return; }
+    if (!res.applied.length) { toast('⚠️ ' + (res.failed.length ? Tx('nič sa nepodarilo: ') + (res.failed[0].error||'') : Tx('nič sa nevykonalo')), 6); refresh(); return; }
     applyLocal(action, res.applied);
     if (INVERSE[action]) undoToast(summary(action, res), action, res.entries); else toast('✓ ' + summary(action, res), 5);
   }
@@ -210,7 +210,7 @@
     SEL.running = false; clear();
     if (!r || !r.ok) { toast('⚠️ ' + ((r && r.error) || Tx('zlyhalo')), 5); refresh(); return; }
     const f = (r.failed||[]).length;
-    toast(`${LABEL[action]}: ${r.affected}` + (f ? Tx(' · ${f} neodoslané/zahodené (${1})', {f: f, 1: esc(r.failed[0].error||'')}) : '') + Tx(' — obnovujem'), 6);
+    toast(`${LABEL[action]}: ${r.affected}` + (f ? Tx(' · ${f} neodoslané/zahodené (${1})', {f: f, 1: r.failed[0].error||''}) : '') + Tx(' — obnovujem'), 6);
     setTimeout(() => location.reload(), 1200);
   }
 
@@ -236,7 +236,7 @@
     SEL.running = LABEL[u.inv] || u.inv; refresh();
     const res = await runBatch(u.inv, u.entries.map(e => ({ ids: e.applied, undo_of: e.audit_id, undo_target: e.undo_target })));
     SEL.running = false;
-    if (!res.applied.length) { toast(Tx('⚠️ Späť sa nepodarilo') + (res.failed.length ? ': ' + esc(res.failed[0].error||'') : ''), 6); refresh(); return; }
+    if (!res.applied.length) { toast(Tx('⚠️ Späť sa nepodarilo') + (res.failed.length ? ': ' + (res.failed[0].error||'') : ''), 6); refresh(); return; }
     applyLocal(u.inv, res.applied);
     toast(Tx('↶ Späť: ') + summary(u.inv, res), 5);
   }

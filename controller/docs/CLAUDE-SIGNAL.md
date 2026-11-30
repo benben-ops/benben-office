@@ -115,7 +115,9 @@ Služba posiela ráno (07:00) a poobede (16:00, nastavenie `kontroly.rano` / `ko
 - Služba posudzuje **každého adresáta** (e-mail, Telegram, chat) pri návrhu aj pri vykonaní. Povolené len skupiny v poradí:
   ADMIN (človek z aplikácie) → SYSTEM (len systémové akcie) → AUTO (osoby a prípady s Auto, s limitmi z časti 6) → INTERNE (vlastné adresy
   a účty správcu, používatelia služby) → JEDNORAZOVO (tickety) → inak zamietnutie.
-- **Ticket** (jednorazové povolenie adresáta mimo skupín): `--actor claude act comm_ticket_set '{"adresa": "…", "dovod": "…"}'` + `confirm`;
+- **Ticket** (jednorazové povolenie adresáta mimo skupín): `--actor claude act comm_ticket_set '{"adresa": "…", "dovod": "…"}'` ho len NAVRHNE –
+  potvrdiť ho smie iba správca sám: v aplikácii, alebo odpoveďou `ano #<token>` robotovi služby v Telegrame (token mu pošli); `confirm`
+  z centrály služba odmietne. To isté platí pre zapnutie Auto prípadu a pre zmeny osôb, skupín, kanála Telegram a režimov poistky;
   platí 24 h (najviac 168), najviac 5 za deň, len pre správcu. Navrhni ho **len po výslovnom súhlase správcu** s presným adresátom.
 - Druhá vrstva: `controller/hooks/hook-comm-firewall.py` pred nástrojom posúdi `claude_case.py … act send_reply|forward|msg_send|tg_send`
   a odpoveď doplnku Telegram (chat správcu prejde vždy, iný posúdi poistka); pri chybe alebo keď jadro nenájde, odoslanie zakáže.
@@ -130,7 +132,7 @@ Služba posiela ráno (07:00) a poobede (16:00, nastavenie `kontroly.rano` / `ko
 | Sama (bez otázky) | Až po výslovnom súhlase správcu |
 |---|---|
 | spúšťať a odkladať sledovanie znamení | odoslanie s aktérom `claude` (Preskúmať, oprava textu, podklad, prieskum) |
-| `auto_draft` + `auto_send` + `confirm` s aktérom `claude-auto` | ticket poistky (`comm_ticket_set`) |
+| `auto_draft` + `auto_send` + `confirm` s aktérom `claude-auto` (len návrh, ktorý vytvoril ten istý aktér) | ticket poistky (`comm_ticket_set`) – centrála ho len navrhne, potvrdí správca |
 | čítacie akcie (`actions`, `context`, `auto_draft`, `tasks_open`, `list_cases`, `trash_open`) | zápisy úloh, udalostí, poznámok, zmenu Auto prípadu, obnovu správ z Koša (`restore_mail`), sledovanie odosielateľa s názvom prípadu (`watch_sender`) |
 | `read` pri Preskúmať | čokoľvek, čo poistka alebo povolenie zamietlo |
 | `preskumat_clear.py` po vybavení | zmenu nastavení služby alebo centrály |

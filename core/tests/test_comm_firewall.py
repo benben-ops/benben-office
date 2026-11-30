@@ -165,7 +165,10 @@ class TCommFirewall(unittest.TestCase):
         r = v6.run_action(self.conn, U, "comm_ticket_set", {"adresa": CUDZI, "dovod": "ponuka"}, actor="claude")
         self.assertTrue(r["ok"], r); self.assertEqual(r["kind"], "write")
         self.conn.commit()
-        c = orch.confirm_action(U, r["proposal"]["token"], actor="claude")
+        c = orch.confirm_action(U, r["proposal"]["token"], actor="claude")   # O6 (30. 11. 2026): lístok navrhnutý AI si AI sama nepotvrdí
+        self.assertFalse(c["ok"]); self.assertIn("overeným pôvodom", c["error"])
+        self.assertFalse(fw.check(self.conn, "claude", "email", CUDZI)["allowed"])
+        c = helpers.potvrd_ako_clovek(U, r["proposal"]["token"])             # správca v aplikácii
         self.assertTrue(c["ok"], c); self.assertEqual(c["result"]["result"]["adresa"], CUDZI)
         self.assertEqual(fw.check(self.conn, "claude", "email", CUDZI)["group"], "JEDNORAZOVO")
         self.assertFalse(v6.run_action(self.conn, H, "comm_ticket_set", {"adresa": CUDZI}, actor="chat")["ok"])   # len admin

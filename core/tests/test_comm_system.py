@@ -194,14 +194,15 @@ class TCommSystem(unittest.TestCase):
         if not r.get("ok"):
             return r
         self.conn.commit()
-        return orch.confirm_action(uid, r["proposal"]["token"], actor=actor)
+        return helpers.potvrd_ako_clovek(uid, r["proposal"]["token"], actor=actor)   # O6 (30. 11. 2026): režim poistky mení len potvrdenie človeka
 
     def test_10_akcia_rezim(self):
         self.assertIn("comm_system_rezim_set", orch.ALLOWED_ACTIONS)
         self.assertFalse(self._akcia({"rezim": "hocico"})["ok"]); self.assertFalse(self._akcia({})["ok"])
         self.assertEqual(self._akcia({"rezim": "vynucuj"}, uid=H).get("error"), "len admin")
         r = v6.run_action(self.conn, U, "comm_system_rezim_set", {"rezim": "vynucuj"}, actor="claude-auto"); self.conn.commit()
-        self.assertIn("AUTO", orch.confirm_action(U, r["proposal"]["token"], actor="claude-auto")["error"])
+        self.assertIn("overeným pôvodom", orch.confirm_action(U, r["proposal"]["token"], actor="claude-auto")["error"])   # O6: bez človeka sa akcia nevykoná
+        self.assertIn("AUTO", helpers.potvrd_ako_clovek(U, r["proposal"]["token"], actor="claude-auto")["error"])        # vlastné pravidlo akcie ostáva
         self.assertEqual(fw.system_rezim(self.conn), "zapisuj")
         c = self._akcia({"rezim": "vynucuj"})
         self.assertTrue(c["ok"], c); self.assertEqual(c["result"]["result"], {"rezim": "vynucuj", "predtym": "zapisuj", "zmenene": True})
