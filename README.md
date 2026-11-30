@@ -38,7 +38,7 @@ another account.
 | Mailboxes during the installation | not scripted yet |
 | Public access (web server, certificate, firewall) | written in `install/sys01-system.sh`; check mode tested, the run with a real certificate not tested |
 | Documentation | this file, INSTALL.md and ADDING-A-MODULE.md; the application is in Slovak and English - the English version is not complete yet (see "Language") |
-| Licence | not decided yet |
+| Licence | GNU Affero General Public License v3.0 (AGPL-3.0-only) - full text in `LICENSE`. Copyright (C) 2026 the BenBen Office authors. |
 
 ## Language
 
