@@ -94,6 +94,7 @@
   "nastavenie sa ešte nedá uložiť — stĺpec vznikne pri štarte služby (reštart služby)": "setting cannot be saved yet — the column is created when the service starts (restart the service)",
   "cieľ rozhovoru môže mať najviac {CIEL_MAX} znakov": "conversation goal can have at most {CIEL_MAX} characters",
   "hlas sa ešte nedá uložiť — stĺpec vznikne pri štarte služby (reštart služby)": "voice cannot be saved yet — the column is created when the service starts (restart the service)",
+  "táto inštalácia centrálu nemá — posunuté veci nemá kto prevziať": "this installation has no Controller — no one can take over escalated matters",
   "zmenený": "changed",
   "zadaný": "set",
   "kanál už patrí inej osobe": "channel already belongs to another person",

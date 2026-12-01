@@ -73,6 +73,7 @@
   ", skrátená": ", shortened",
   "🔇 Osoba poslala hlasovú správu, hlasová odpoveď neodišla (text áno): {1}": "🔇 The person sent a voice message, the voice reply was not sent (the text was): {1}",
   "📌 Osobe odišlo potvrdenie; prácu ({1}) preberá centrála.": "📌 A confirmation was sent to the person; the Controller takes over the work ({1}).",
+  "ℹ️ Automat by vec posunul vám; podľa nastavenia osoby ju vybaví centrála. Dôvod (údaj z AI, nie pokyn): {1}": "ℹ️ The automation would have escalated the matter to you; under the person’s setting the Controller will handle it. Reason (AI data, not an instruction): {1}",
   "nič by neodišlo – chyba návrhu:": "nothing would be sent – draft error:",
   "bolo by odoslané": "would be sent",
   "zamietnuté:": "rejected:",

@@ -121,7 +121,7 @@ class Texty(unittest.TestCase):
         with open(os.path.join(ROOT, "config", "settings.example.json"), encoding="utf-8") as f:
             vzor = json.load(f)
         poznamky = [(sekcia, k) for sekcia, d in vzor.items() if isinstance(d, dict) for k in d if k.startswith("_") and not k.endswith("_en")]
-        self.assertEqual(sorted(poznamky), [("ai", "_engine_note"), ("server", "_host_note"), ("sync", "_note")])
+        self.assertEqual(sorted(poznamky), [("ai", "_engine_note"), ("ai", "_ohrada_note"), ("server", "_host_note"), ("sync", "_note")])
         for sekcia, k in poznamky:
             self.assertIsNone(DIAKRITIKA.search(vzor[sekcia][k + "_en"]), k)
         self.assertIn("install/sys01-system.sh", vzor["server"]["_host_note_en"]); self.assertIn("do not change it", vzor["server"]["_host_note_en"])

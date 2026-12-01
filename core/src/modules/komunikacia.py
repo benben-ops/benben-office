@@ -149,7 +149,7 @@ def ensure_opravnenia(conn, osoba_id, rola=None, auto=0):
 def uprav_osobu(conn, osoba_id, **polia):
     """Zmena polí osoby (auto, charakter, model, limit_den, meno, stav, ucet_user_id, …). Neznáme pole → ValueError."""
     allowed = ("meno", "stav", "ucet_user_id", "auto", "charakter", "model", "limit_den", "telefon", "adresa1", "adresa2", "poznamka", "aktivny",
-               "stupen", "ciel", "oneskorenie_s", "kontext_n", "limit_hod", "hlas")
+               "stupen", "ciel", "oneskorenie_s", "kontext_n", "limit_hod", "hlas", "praca_centraly")
     bad = [k for k in polia if k not in allowed]
     if bad:
         raise ValueError(Tx("neznáme pole: {1}", **{"1": ', '.join(bad)}))
@@ -336,6 +336,9 @@ def karta_osoby(conn, user_id, o):
         "nastroje_ai": nastroje_osoby(conn, o),   # K1 (18. 11. 2026): strop nástrojov AI osoby pre všetky cesty a kanály; web = prieskum na internete
         **{p: o.get(p) for p in POLIA_K06},   # krok 6: nastavenia prenesené z mosta (None = správanie ako doteraz; aj nad DB bez stĺpcov)
     }
+    if "praca_centraly" in o:   # 1. 12. 2026: posunuté veci osoby vybaví centrála (prepínač sa na karte ukáže len na inštalácii s centrálou)
+        from src.modules import centrala_instalacia
+        k.update(praca_centraly=int(o.get("praca_centraly") or 0), praca_centraly_dostupna=centrala_instalacia.ma())
     k["text_profilu_pre_ai"] = text_profilu_pre_ai(k)   # K1: jeden blok do promptu subagenta centrály
     return k
 
@@ -438,7 +441,7 @@ POLIA_K06 = ("ciel", "oneskorenie_s", "kontext_n", "limit_hod")   # krok 6 (16. 
 CISLA_K06 = {"oneskorenie_s": (0, 3600, Tx_("oneskorenie odpovede musí byť 0 až 3600 sekúnd")), "kontext_n": (1, 50, Tx_("dĺžka kontextu musí byť 1 až 50 výmen")),
              "limit_hod": (1, 100, Tx_("limit za hodinu musí byť 1 až 100 (0 alebo prázdne = bez hodinového limitu)"))}
 CIEL_MAX = 600
-POLIA_OSOBY = ("auto", "charakter", "model", "limit_den", "aktivny", "meno", "poznamka", "stupen", "dalsie_profily", "hlas") + POLIA_K06   # povolené polia akcie osoba_set (stupen = krok 5)
+POLIA_OSOBY = ("auto", "charakter", "model", "limit_den", "aktivny", "meno", "poznamka", "stupen", "dalsie_profily", "hlas", "praca_centraly") + POLIA_K06   # povolené polia akcie osoba_set (stupen = krok 5)
 POLIA_NOVEJ = ("model", "limit_den", "poznamka")   # voliteľné polia akcie osoba_nova (ostatné sa nastavia akciou osoba_set)
 OPRAVNENIA_BOOL = ("prijem", "odoslanie", "media_prijem", "media_odoslanie", "eskalacia", "kopia_adminovi", "memo", "digest")
 OPRAVNENIA_CAS = ("ticho_od", "ticho_do")
@@ -561,6 +564,14 @@ def nastav_osobu(conn, user_id, osoba_id, actor, **polia):
             v = hlas_hlasy.over_vyber(v)
             if "hlas" not in o:
                 raise ValueError(Tx("hlas sa ešte nedá uložiť — stĺpec vznikne pri štarte služby (reštart služby)"))
+        elif k == "praca_centraly":   # 1. 12. 2026: vec, ktorú by automat posunul správcovi, vybaví centrála (len inštalácia s centrálou)
+            v = _bool01(v, k)
+            if "praca_centraly" not in o:
+                raise ValueError(Tx("nastavenie sa ešte nedá uložiť — stĺpec vznikne pri štarte služby (reštart služby)"))
+            from src.modules import centrala_instalacia
+            if v and not centrala_instalacia.ma():
+                raise ValueError(Tx("táto inštalácia centrálu nemá — posunuté veci nemá kto prevziať"))
+            v, o["praca_centraly"] = v or None, o.get("praca_centraly") or None   # vypnuté = prázdna hodnota (ako pred zmenou)
         elif k == "meno":
             v = str(v or "").strip()[:120]
             if not v:

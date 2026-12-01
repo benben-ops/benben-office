@@ -265,6 +265,11 @@ def ensure(conn):
             conn.execute(f"ALTER TABLE osoby ADD COLUMN {stlpec} {typ}")
     if "hlas" not in {r[1] for r in conn.execute("PRAGMA table_info(osoby)")}:   # hlas odpovedí podľa osoby (19. 11. 2026, src/modules/hlas_hlasy.py); NULL = predvolený hlas inštalácie
         conn.execute("ALTER TABLE osoby ADD COLUMN hlas TEXT")
+    # 1. 12. 2026 (plans/plan-auto-eskalacia-pracu-preberie-centrala-v1-2026-12-01.md): osoby.praca_centraly = 1 → vec, ktorú by automat posunul
+    # správcovi, preberá centrála (NULL / 0 = ako doteraz); auto_navrhy.praca_centraly = 1 → tento návrh typu eskalacia je práca pre centrálu
+    for tabulka in ("osoby", "auto_navrhy"):
+        if "praca_centraly" not in {r[1] for r in conn.execute(f"PRAGMA table_info({tabulka})")}:
+            conn.execute(f"ALTER TABLE {tabulka} ADD COLUMN praca_centraly INTEGER")
     for stlpec, typ in STLPCE_K08B:   # krok 8b (16. 11. 2026): vlastné pravidlá skupiny — add-only, idempotentne
         if stlpec not in {r[1] for r in conn.execute("PRAGMA table_info(kanal_skupiny)")}:
             conn.execute(f"ALTER TABLE kanal_skupiny ADD COLUMN {stlpec} {typ}")

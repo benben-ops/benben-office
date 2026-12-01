@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.19.3 - 2026-12-01
+Third security release after the audit of version 0.19.0, and a change of the Auto mode.
+- Sender verification - the service reads the header `Authentication-Results` written by the mail provider of the mailbox and stores
+  the result with every message: verified, failed or missing. The setting `auto.overenie_odosielatela` (administrator only) has
+  three states: off, record only, enforce. With enforce, the Auto mode and the review automaton answer only verified senders; a
+  failed or missing verification is handed to the administrator with the reason. New installations start with enforce, updated
+  installations with record only - look at the overview (`core/scripts/overenie_prehlad.py --dni 7`) before you switch. A small
+  mark next to the sender shows the result in the detail of a message. Only the topmost header from the server of your own
+  provider counts; a header added by the sender is ignored.
+- AI fence - the fence is used whenever the AI engine may read or search files, and without the program `bwrap` all file tools are
+  taken away. Inside the fence the whole home folder (SSH keys, other projects, the memory, the Telegram channel) and the whole
+  folder of the service (settings, data, source) are hidden; the engine sees only the attachments of the message, its own program
+  and sign-in, and the paths listed in the new setting `ai.ohrada_ponechat`. The engine is given a list of allowed tools instead
+  of a list of denied ones (turn off with `ai.nastroje_zoznam = false` for an older version of the program).
+- Auto mode - new setting of a person "the Controller takes over what the automaton cannot do" (off by default, changed only by
+  the administrator). When it is on, a request that the automaton would hand to the administrator is taken over by the
+  Controller: the person gets "I will prepare it and send it", the Controller does the work and the administrator is only
+  informed. Requests to change the application, its code or settings, findings of the input shield and unverified senders stay
+  with the administrator. Without a Controller the setting has no effect.
+- New script `core/scripts/auto_sluby.py` lists open promises to persons (work waiting for the Controller, handed requests older
+  than a day without an answer).
+- Database - columns are added at the first start (`emails.overenie`, `emails.overenie_server`, `osoby.praca_centraly`).
+Not verified: which providers add the verification header and under what server name (watch the overview for a week); the whole
+path Controller - person on a live installation.
+
 ## 0.19.2 - 2026-12-01
 Second security release after the audit of version 0.19.0 - core, installation, memory and Controller. Update is recommended.
 - Synchronisation - the import accepts only columns that the table really has; the path of the synchronisation can be set and

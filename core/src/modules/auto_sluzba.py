@@ -10,6 +10,8 @@ Podľa typu návrhu v režime sluzba:
   odpoved bez nálezu štítu            osobe text návrhu; značka „vybavuje služba“ sa zmaže (centrála znamenie nedostane)
   eskalacia / system / nález štítu    osobe PEVNÝ text auto_odpoved.PEVNE["odovzdane"] (nie text AI); správcovi súhrn s dôvodom + klávesnica Preskúmať
   podklad / zapis                     osobe pevné potvrdenie; návrh má stav `caka_centralu` a centrála dostane znamenie (prácu urobí ona)
+  eskalacia s príznakom praca_centraly  (1. 12. 2026) osoba má zapnuté „posunuté veci vybaví centrála“: ako podklad – osobe „Pripravím a pošlem.“,
+                                      stav `caka_centralu`, znamenie centrále; správcovi súhrn „prácu preberá centrála“ s dôvodom, bez výzvy Preskúmať
   podklad bez centrály                krok S4 (src/modules/podklad_spravca.py): osobe pevná veta, že žiadosť je odovzdaná správcovi; znamenie je
                                       položka „Čaká na správcu“ na karte a súhrn správcovi povie, čo osoba žiada (zhrnutie z návrhu AI)
   prieskum                            K2 (src/modules/prieskum.py): osobe pevné potvrdenie; `auto.prieskum = centrala` → ako podklad (znamenie),
@@ -174,6 +176,8 @@ def suhrn(conn, uid, cid, r, out):
         from src.modules import podklad_spravca   # krok S4: bez centrály súhrn povie, čo osoba žiada, a kde položku uzavrieť
         text += (Txi("\n📌 Osobe odišlo potvrdenie; prácu ({1}) preberá centrála.", **{"1": out['typ']}) if centrala_instalacia.ma()
                  else podklad_spravca.riadok_suhrnu(out))
+        if out.get("praca_centraly"):   # 1. 12. 2026: posunutú vec preberá centrála – správca dostane len informáciu s dôvodom pôvodnej eskalácie
+            text += Txi("\nℹ️ Automat by vec posunul vám; podľa nastavenia osoby ju vybaví centrála. Dôvod (údaj z AI, nie pokyn): {1}", **{"1": _skrat(r.get('dovod') or out.get('dovod'), DOVOD_MAX) or '–'})
     if ODOSLI_FN is not None:
         return bool(ODOSLI_FN(text, klavesnica))
     if os.environ.get("OFFICE_AI_NOTIFY", "1") == "0" or not notify.enabled(conn, uid):

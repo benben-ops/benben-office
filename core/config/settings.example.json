@@ -18,6 +18,10 @@
     "engine": "",
     "model": "sonnet",
     "timeout_sec": 120,
-    "batch_size": 15
+    "batch_size": 15,
+    "_ohrada_note": "ohrada_ponechat = zoznam ciest, ktoré má AI motor pri práci so súbormi vidieť navyše (len na čítanie), napr. priečinok vlastných hákov programu Claude mimo jeho priečinka nastavení. Všetko ostatné v domovskom priečinku a v priečinku služby je pred motorom skryté. nastroje_zoznam = false vypne odovzdávanie zoznamu povolených nástrojov programu (použi, ak staršia verzia programu voľbu nepozná).",
+    "_ohrada_note_en": "ohrada_ponechat = a list of paths the AI engine may see in addition when it works with files (read-only), for example a folder of your own hooks of the program Claude outside its settings folder. Everything else in the home folder and in the folder of the service is hidden from the engine. nastroje_zoznam = false turns off passing the list of allowed tools to the program (use it when an older version of the program does not know the option).",
+    "ohrada_ponechat": [],
+    "nastroje_zoznam": true
   }
 }

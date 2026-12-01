@@ -33,7 +33,9 @@ ACC = "acc-test"
 FAKE = r'''#!/usr/bin/env python3
 import os, sys, time
 d = os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(d, "stopa"), "a", encoding="utf-8") as f: f.write("beh\n")
+try:
+    with open(os.path.join(d, "stopa"), "a", encoding="utf-8") as f: f.write("beh\n")
+except OSError: pass   # v ohrade (vlna 2b) je priečinok motora len na čítanie
 vstup = sys.stdin.read()
 if os.path.exists(os.path.join(d, "spi")): time.sleep(6)
 if os.path.exists(os.path.join(d, "zlyhaj")):
@@ -288,7 +290,7 @@ class TUcelPodlaVolajuceho(_SMotorom):
         r = [(x["ucel"], x["user_id"], x["vysledok"]) for x in _riadky()]
         self.assertEqual(r, [("navrh_odpovede", 1, "ok"), ("skuska", None, "ok"), ("udalost", 1, "ok"), ("prehlad", 1, "ok"),
                              ("hladanie", 1, "ok"), ("rozhovor_mail", 1, "ok")])
-        self.assertEqual(self._behov(), len(r))
+        self.assertEqual(self._behov(), len(r) - (1 if engine._BWRAP else 0))                                                  # rozhovor nad správou beží v ohrade – tam motor stopu nezapíše (priečinok len na čítanie)
         self.assertNotIn(TAJNE, json.dumps(_riadky(), ensure_ascii=False))
 
 

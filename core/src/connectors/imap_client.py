@@ -14,7 +14,7 @@ from email.header import decode_header, make_header
 from email.utils import parsedate_to_datetime, getaddresses
 from html import unescape
 from src.connectors import html_bloky
-from src.modules import automaty
+from src.modules import automaty, overenie_odosielatela
 from src.i18n import Tx, Txi
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -247,6 +247,7 @@ def _parse_header_fields(msg, uid, folder, flags, account):
 
     thread_ref = (msg.get("In-Reply-To") or msg.get("References") or "").split()
     thread_ref = thread_ref[0].strip() if thread_ref else None
+    overenie, overenie_server = overenie_odosielatela.z_hlaviciek(msg, domain)   # B1 (1. 12. 2026): výsledok SPF / DKIM / DMARC od servera schránky
 
     return {
         "id": msg_id,
@@ -261,6 +262,7 @@ def _parse_header_fields(msg, uid, folder, flags, account):
         "folder": folder, "flags": flags, "raw_uid": int(uid),
         "unread": 0 if "\\Seen" in flags else 1,
         "automat": 1 if automaty.z_hlaviciek(msg) else 0,   # A11 (1. 12. 2026): správu poslal automat → do režimu Auto sa nepustí
+        "overenie": overenie, "overenie_server": overenie_server,   # B1: pass | fail | chyba (hlavička chýba) + kto ju pripísal
     }
 
 
@@ -596,7 +598,7 @@ def empty_trash(account):
 
 
 # ── Windowed incremental sync primitíva ─────────────────────────────────────
-META_FIELDS = "(FLAGS BODY.PEEK[HEADER.FIELDS (MESSAGE-ID FROM TO SUBJECT DATE REFERENCES IN-REPLY-TO AUTO-SUBMITTED PRECEDENCE)])"   # A11 (1. 12. 2026): + hlavičky automatov
+META_FIELDS = "(FLAGS BODY.PEEK[HEADER.FIELDS (MESSAGE-ID FROM TO SUBJECT DATE REFERENCES IN-REPLY-TO AUTO-SUBMITTED PRECEDENCE AUTHENTICATION-RESULTS)])"   # A11 (1. 12. 2026): + hlavičky automatov; B1: + výsledok overenia odosielateľa
 
 
 def _safe_logout(conn):

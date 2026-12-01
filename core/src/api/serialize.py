@@ -436,9 +436,11 @@ def mail_detail(conn, rowid, user_id=1):
     _case = _fa if _fa in watched_emails else (_dm if _dm in watched_domains else None)
     from src.modules import relevance as _rel
     from src.modules import actions_drafts as _dr
+    from src.modules import overenie_odosielatela as _oo
     return {
         "id": str(r["rowid"]),
         "msg_id": r["id"],
+        "overenie": _oo.pre_obrazovku(conn, user_id, r["id"]),   # B1 (1. 12. 2026): pass | fail | chyba | None – značka pri odosielateľovi
         "relevance": _rel.for_email(conn, user_id, r["id"]),   # V6 F2
         "raw_uid": r["raw_uid"],
         "body_fetched": bool(r["body_fetched"]),

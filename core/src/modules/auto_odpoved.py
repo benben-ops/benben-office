@@ -16,6 +16,12 @@ je vtedy ZADANIE prieskumu vlastnými slovami AI (očistené od osobných údajo
 limite prieskumov alebo pri zadaní, ktoré neprejde kontrolou, služba typ zmení na `eskalacia`. Motor návrhu sám nástroje nemá ani pri prieskume.
 Krok S4 (19. 11. 2026, src/modules/podklad_spravca.py): na inštalácii bez centrály je pevný text typu `podklad` veta PEVNE["odovzdane"]
 (žiadosť je odovzdaná správcovi) – „Pripravím a pošlem.“ by tam nikto nesplnil. S centrálou bez zmeny.
+B1 (1. 12. 2026, src/modules/overenie_odosielatela.py): pri nastavení `auto.overenie_odosielatela = vynucovat` sa na e-mail bez overeného
+odosielateľa motor nespúšťa – vznikne návrh typu `eskalacia` s pevným textom a dôvodom; pri `zaznam` sa len zapíše do denníka.
+Prácu preberá centrála (1. 12. 2026, plans/plan-auto-eskalacia-pracu-preberie-centrala-v1-2026-12-01.md): osoba s nastavením
+`praca_centraly` na inštalácii s centrálou → typ `eskalacia`, ktorý zvolil MODEL SÁM, ide cestou typu `podklad`: pevný text „Pripravím
+a pošlem.“, príznak `auto_navrhy.praca_centraly`, po odoslaní stav `caka_centralu` a znamenie centrále. Správcovi ostáva ako doteraz:
+typ `system`, nález štítu, eskalácia pre stupeň osoby alebo zamietnutý prieskum, zlyhanie motora, neoverený odosielateľ.
 """
 import json
 import secrets
@@ -203,6 +209,17 @@ def _prompt(karta, pokyny, data, hist, nove, kanal):
     ] if p)
 
 
+def je_praca(n):
+    """Riadok návrhu → True, ak je to eskalácia, ktorú preberá centrála (nad databázou bez stĺpca vždy False)."""
+    return n["typ"] == "eskalacia" and "praca_centraly" in n.keys() and bool(n["praca_centraly"])
+
+
+def preberie_centrala(o):
+    """Osoba (riadok ako slovník) má zapnuté „posunuté veci vybaví centrála“ A inštalácia centrálu má; bez centrály sa nastavenie neprejaví."""
+    from src.modules import centrala_instalacia
+    return bool(o and o.get("praca_centraly")) and centrala_instalacia.ma()
+
+
 def _over(raw):
     """Výstup motora → overený dict alebo None (neplatný JSON / typ / chýbajúci text)."""
     try:
@@ -271,7 +288,8 @@ def _ulozeny(conn, uid, cid, kanal, ref, zaklad):
     nal = json.loads(n["podvrh"] or "[]")
     return {**zaklad, "typ": n["typ"], "text": n["text"], "dotaz": n["dotaz"], "dovod": n["dovod"], **zapis_z(n), "istota": n["istota"],
             "kanal": kanal, "ref": ref, "podvrh": bool(nal), "podvrh_vzory": sorted({x.split(":")[0].split(" (")[0] for x in nal}),
-            "token_navrhu": n["id"] if n["stav"] == "novy" else None, "model": n["model"], "ulozeny": True, "upozornenie": UPOZORNENIE}
+            "token_navrhu": n["id"] if n["stav"] == "novy" else None, "model": n["model"], "ulozeny": True, "upozornenie": UPOZORNENIE,
+            **({"praca_centraly": True} if je_praca(n) else {})}
 
 
 def caka_centralu(conn, uid, cid):
@@ -286,7 +304,7 @@ def caka_centralu(conn, uid, cid):
             "limit": case_auto.daily_limit(conn, uid, cid), "stupen": komunikacia.stupen_osoby(conn, komunikacia.osoba_get(conn, n["osoba_id"])),
             "typ": n["typ"], "text": n["text"], "dotaz": n["dotaz"], "dovod": n["dovod"], **zapis_z(n), "istota": n["istota"], "kanal": n["kanal"],
             "ref": n["ref"], "podvrh": False, "podvrh_vzory": [], "token_navrhu": n["id"], "model": n["model"], "ulozeny": True,
-            "odoslane_sluzbou": True, "odoslane": n["odoslane"], "upozornenie": UPOZORNENIE}
+            "odoslane_sluzbou": True, "odoslane": n["odoslane"], "upozornenie": UPOZORNENIE, **({"praca_centraly": True} if je_praca(n) else {})}
 
 
 def navrh(conn, user_id, case_id=None, cakat=None, **_):
@@ -340,11 +358,18 @@ def navrh(conn, user_id, case_id=None, cakat=None, **_):
             x["text"] = f"Predmet: {x['mail']['subject'] or ''}\n{_telo_mailu(conn, uid, x['mail'])}" + (f"\nPrílohy (nevidíš ich): {', '.join(att)}" if att else "")
     nalezy = [n for x in nove for n in prescan.detect_injection(x["text"])]   # nad SUROVÝM textom (pred sanitize)
     pokyny, data = _kontext(conn, uid, cid)
+    from src.modules import overenie_odosielatela   # B1 (1. 12. 2026): e-mail bez overeného odosielateľa – pri „vynucovat“ dôvod eskalácie, inak None
+    neovereny = overenie_odosielatela.posud(conn, uid, cid, [x["mail"]["id"] for x in nove if x.get("mail") is not None], "auto")
     conn.commit()   # žiadna otvorená transakcia počas behu motora
-    try:
-        d, model, pozn = vysledky_ai.pre(uid, _motor, _prompt(karta, pokyny, data, hist, nove, kanal), db.load_settings(), (karta.get("model") or "").strip().lower() or None)   # vlastník volania AI pre počítadlo
-    except (RuntimeError, subprocess.TimeoutExpired, OSError) as e:
-        return {**zaklad, "error": Txi("motor zlyhal: {type(e).__name__}: {str(e)[:200]}", **{"type(e).__name__": type(e).__name__, "str(e)[:200]": str(e)[:200]})}
+    sam = False   # typ eskalacia zvolil model sám (nie služba: stupeň, prieskum, štít, zlyhanie motora, neoverený odosielateľ)
+    if neovereny:   # motor sa nad správou neovereného odosielateľa nespúšťa; osobe odíde len to, čo pri každej eskalácii
+        d, model, pozn = {"typ": "eskalacia", "text": pevny("eskalacia"), "podpis": "", "dotaz": "", "dovod": neovereny[:POLE_MAX], "podklad": "", "istota": 0.0}, "-", None
+    else:
+        try:
+            d, model, pozn = vysledky_ai.pre(uid, _motor, _prompt(karta, pokyny, data, hist, nove, kanal), db.load_settings(), (karta.get("model") or "").strip().lower() or None)   # vlastník volania AI pre počítadlo
+        except (RuntimeError, subprocess.TimeoutExpired, OSError) as e:
+            return {**zaklad, "error": Txi("motor zlyhal: {type(e).__name__}: {str(e)[:200]}", **{"type(e).__name__": type(e).__name__, "str(e)[:200]": str(e)[:200]})}
+        sam = bool(d) and d["typ"] == "eskalacia"
     if not d:
         d = {"typ": "eskalacia", "text": pevny("eskalacia"), "podpis": "", "dotaz": "", "dovod": Txi("návrh sa nepodarilo pripraviť (neplatný výstup AI)"), "podklad": "", "istota": 0.0}
     min_st, dovod_st = MIN_STUPEN.get(d["typ"], (1, ""))
@@ -371,6 +396,9 @@ def navrh(conn, user_id, case_id=None, cakat=None, **_):
     elif d["typ"] == "prieskum":
         d["text"] = pevny("prieskum")   # pevné potvrdenie zo služby; zadanie prieskumu je v poli `dotaz`
     d["podpis"] = "" if nalezy else d["podpis"]
+    praca = sam and not nalezy and d["typ"] == "eskalacia" and preberie_centrala(o)   # 1. 12. 2026: posunutú vec dôveryhodnej osoby preberá centrála
+    if praca:
+        d["text"] = pevny("podklad")   # pevný text zo služby („Pripravím a pošlem.“), nie text AI; zadanie pre centrálu = polia dotaz a dovod
     zapis = d.pop("zapis", None)
     if zapis:
         d["podklad"] = json.dumps(zapis, ensure_ascii=False)   # do tabuľky: JSON zápisu v stĺpci podklad (bez nového stĺpca)
@@ -379,11 +407,13 @@ def navrh(conn, user_id, case_id=None, cakat=None, **_):
                  "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                  (token, uid, cid, o["id"], kanal, ref, d["typ"], d["text"], d["podpis"], d["dotaz"], d["dovod"], d["podklad"],
                   json.dumps(nalezy, ensure_ascii=False), d["istota"], model, db._now(), "novy" if d["typ"] in ODOSLATELNE else "ticho"))
+    if praca:
+        conn.execute("UPDATE auto_navrhy SET praca_centraly=1 WHERE id=?", (token,))
     audit.log(conn, uid, "auto-odpoved", "auto_draft", cid, None, ok=True,
-              detail=f"navrh={token} typ={d['typ']} kanal={kanal} sprav={len(nove)} podvrh={int(bool(nalezy))} model={model}")
+              detail=f"navrh={token} typ={d['typ']} kanal={kanal} sprav={len(nove)} podvrh={int(bool(nalezy))} model={model}" + (" praca_centraly=1" if praca else ""))
     conn.commit()
     return {**zaklad, **{k: d[k] for k in ("typ", "text", "dotaz", "dovod", "istota")}, **({"podklad": "", "zapis": zapis} if zapis else {"podklad": d["podklad"]}),
             "kanal": kanal, "ref": ref,
             "podvrh": bool(nalezy), "podvrh_vzory": sorted({n.split(":")[0].split(" (")[0] for n in nalezy}),   # len druh nálezu, bez textu osoby
             "token_navrhu": token if d["typ"] in ODOSLATELNE else None, "sprav": len(nove), "model": model,
-            **({"model_poznamka": pozn} if pozn else {}), "upozornenie": UPOZORNENIE}
+            **({"model_poznamka": pozn} if pozn else {}), **({"praca_centraly": True} if praca else {}), "upozornenie": UPOZORNENIE}

@@ -124,7 +124,10 @@ ACTIONS = {
                                     "kontext_n": {"type": "int", "min": 1, "max": 50, "desc": "počet výmen histórie v podklade pre AI (nezadané = 6)"},
                                     "limit_hod": {"type": "int", "min": 0, "max": 100, "desc": "najviac automatických odpovedí za hodinu; 0 = bez hodinového limitu"},
                                     # hlas odpovedí podľa osoby (19. 11. 2026, src/modules/hlas_hlasy.py)
-                                    "hlas": {"type": "str", "max": 80, "desc": "kľúč hlasu zo zoznamu hlasov inštalácie (hlas.hlasy); prázdne = predvolený hlas inštalácie"}},
+                                    "hlas": {"type": "str", "max": 80, "desc": "kľúč hlasu zo zoznamu hlasov inštalácie (hlas.hlasy); prázdne = predvolený hlas inštalácie"},
+                                    # 1. 12. 2026 (plans/plan-auto-eskalacia-pracu-preberie-centrala-v1-2026-12-01.md)
+                                    "praca_centraly": {"type": "bool", "desc": "true = vec, ktorú by automat posunul správcovi, vybaví centrála (osobe „Pripravím a pošlem.“); "
+                                                                               "zásahy do aplikácií a kódu, nález štítu a neoverený odosielateľ ostávajú správcovi; len inštalácia s centrálou"}},
                          "validate": _v_osoba,
                          "exec": _exec_osoba(lambda conn, uid, a, actor: komunikacia_mod.nastav_osobu(conn, uid, a["osoba_id"], actor, **_osoba_polia(a))),
                          "desc": "Karta osoby: zmení len uvedené polia; režim AUTO (claude-auto) túto akciu vykonať nesmie."},

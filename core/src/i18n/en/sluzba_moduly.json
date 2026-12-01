@@ -347,6 +347,7 @@
   "Odkaz na odpoveď:": "Reply link:",
   "Návrh vytvoril automat služby pošty ({1}); kópia pre kontrolu: {2}.": "The draft was created by the mail service automation ({1}); copy for checking: {2}.",
   "šablóna": "template",
+  "⚠️ Upozornenie na recenziu (správa č. {1}) automat nevybavil: {2}. Pozrite si správu v pošte.": "⚠️ The automation did not handle the review alert (email no. {1}): {2}. Check the email in Mail.",
   "📝 Recenzia od {1} ({2}★) — návrh odpovede (režim návrh, neodoslané):\n{reply}\nOdoslať na {3}: napíš „ok recenzia {4}“.": "📝 Review from {1} ({2}★) — reply draft (draft mode, not sent):\n{reply}\nSend to {3}: write “ok recenzia {4}”.",
   "návrh odpovede poslaný na {to_addr} (pravidlo recenzie, {source})": "reply draft sent to {to_addr} (review rule, {source})",
   "automat recenzií odoslal návrh odpovede na {to_addr}": "the review automation sent a reply draft to {to_addr}",

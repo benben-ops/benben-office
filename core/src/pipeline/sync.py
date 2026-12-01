@@ -17,7 +17,7 @@ import os
 
 from src.store import db
 from src.connectors import imap_client
-from src.modules import automaty
+from src.modules import automaty, overenie_odosielatela
 from src.i18n import Tx
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -155,6 +155,7 @@ def sync_account(conn, account, settings):
                                   (e["id"], account["id"])).fetchone()
             db.upsert_email(conn, e)
             automaty.oznac(conn, e)   # A11 (1. 12. 2026): príznak správy od automatu (emails.automat)
+            overenie_odosielatela.oznac(conn, e)   # B1 (1. 12. 2026): výsledok overenia odosielateľa (emails.overenie)
             if not exists:
                 new += 1
                 fresh.append(e)

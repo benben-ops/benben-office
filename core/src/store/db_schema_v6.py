@@ -112,7 +112,9 @@ RULE_ACTION_TO_VERDICT = {"delete": "noise", "archive": "noise", "mark_read": "n
 COLUMNS_V6 = {
     "emails": [("starred", "INTEGER DEFAULT 0"),     # odvodené z flags '\Flagged'
                ("policy_verdict", "TEXT"),           # cache posledného rozhodnutia (F1)
-               ("automat", "INTEGER DEFAULT 0")],    # A11 (1. 12. 2026): správu podľa hlavičiek poslal automat (src/modules/automaty.py) – do režimu Auto sa nepustí
+               ("automat", "INTEGER DEFAULT 0"),     # A11 (1. 12. 2026): správu podľa hlavičiek poslal automat (src/modules/automaty.py) – do režimu Auto sa nepustí
+               ("overenie", "TEXT"),                 # B1 (1. 12. 2026): pass | fail | chyba z hlavičky Authentication-Results (src/modules/overenie_odosielatela.py); NULL = správa spred zmeny
+               ("overenie_server", "TEXT")],         # B1: ktorý server hlavičku pripísal (authserv-id)
     "mail_proposals": [("kind", "TEXT DEFAULT 'action'")],   # F1.3: action | policy (návrh policy odosielateľa)
     "cases": [("level", "INTEGER DEFAULT 1"),         # F3: 1 = sledovaná doména/prípad, 2 = hviezdička
               ("owner_role_id", "TEXT")],             # F3: rola s najvyššou relevanciou (notifikačná matica)
@@ -136,7 +138,23 @@ def ensure_columns(conn):
             if name not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
                 added.append(f"{table}.{name}")
+    if "emails.overenie" in added:   # B1 (1. 12. 2026): existujúca inštalácia po aktualizácii = len záznam (nová inštalácia: predvolené „vynucovat“)
+        existujuca_instalacia_overenie(conn)
     return added
+
+
+def existujuca_instalacia_overenie(conn):
+    """B1: stĺpec overenia sa práve pridal do databázy, ktorá už má používateľa (= inštalácia spred zmeny) a nastavenie v nej nie je →
+    zapíše sa `zaznam`, aby aktualizácia nezačala sama zastavovať automatické odpovede. Čerstvá databáza (používateľ vzniká až po
+    schéme) nastavenie nedostane a platí predvolené `vynucovat`. → True, ak sa zapísalo."""
+    from src.modules import overenie_odosielatela as oo
+    if not conn.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+        return False
+    if conn.execute("SELECT 1 FROM settings WHERE user_id=1 AND key=? AND COALESCE(value,'')<>''", (oo.KEY,)).fetchone():
+        return False
+    from src.store.db import _now
+    conn.execute("INSERT OR REPLACE INTO settings(user_id, key, value, updated_at) VALUES (1, ?, ?, ?)", (oo.KEY, oo.ZAZNAM, _now()))
+    return True
 
 
 def ensure(conn):

@@ -405,7 +405,7 @@ WRITE (návrhy):
   (date_end); dátum RRRR-MM-DD, čas HH:MM; bez time začiatok 09:00, bez time_end koniec = začiatok + 60 min v deň date_end; zmena času = nové date.
 - comm_ticket_set {adresa, dovod?, hodiny?} — len admin: povoliť adresáta mimo skupín firewallu na 24 h (JEDNORAZOVO).
 - osoba_set {osoba_id, auto?, charakter?, dalsie_profily? ("id,id" – najviac 2 ďalšie profily popri hlavnom; "" = žiadny), model?, limit_den?, aktivny?, meno?, poznamka?, stupen? (1|2|3), ciel?, oneskorenie_s?, kontext_n?,
-  limit_hod?} / osoba_nova {meno, kanal, hodnota, charakter, model?, limit_den?, poznamka?} (osoba bez účtu) / osoba_opravnenie_set {osoba_id, kluc, hodnota}
+  limit_hod?, praca_centraly? (true = posunuté veci osoby vybaví centrála)} / osoba_nova {meno, kanal, hodnota, charakter, model?, limit_den?, poznamka?} (osoba bez účtu) / osoba_opravnenie_set {osoba_id, kluc, hodnota}
   / osoba_kanal_add {osoba_id, kanal, hodnota} / osoba_kanal_del {…} — len admin, LEN na výslovný pokyn správcu (id osoby z osoba_karta).
 - osoba_nastroj_set {osoba_id, nastroj: read|grep|glob|websearch|webfetch, on} — len admin, LEN na výslovný pokyn správcu: strop nástrojov
   AI chatu nad správou pre účet osoby (používateľ si smie zapnúť len povolené).

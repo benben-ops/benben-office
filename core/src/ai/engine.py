@@ -17,6 +17,8 @@ BEZPEČNOSŤ (secure-by-default — overené Test 1-4):
   - text-only volania (triage/draft/event/briefing/prípad bez príloh) → ŽIADNE nástroje,
   - analýza príloh (allow_read=True) → LEN Read (vision/dokumenty), Bash/Write/Edit/Web zakázané.
   --disallowedTools je reálna hranica (tool sa odstráni zo session), nie spoliehanie na úsudok modelu.
+  Vlna 2b (1. 12. 2026): ohrada bwrap pre každý nástroj na súbory (Read/Grep/Glob) a skrytý celý domov okrem toho, čo program
+  potrebuje (_jail_prefix); kde program pozná `--tools`, dostane aj zoznam povolených nástrojov (_vie_tools).
 """
 import json
 import os
@@ -41,12 +43,23 @@ _DENY_EXCEPT_READ = [t for t in _DENY_ALL if t != "Read"]
 # Nástroje, ktoré sa NIKDY nepovolia nad untrusted obsahom (e-mail), ani keď ich niekto pridá do `tools`.
 _NEVER_UNTRUSTED = ["Bash", "Write", "Edit", "Task", "NotebookEdit", "TodoWrite"]
 
-# bwrap (bubblewrap) — sandbox pre subprocess keď je povolený Read.
-# DÔVOD: `cwd` Read NEjailuje — claude-code -p prečíta ľubovoľnú absolútnu cestu (overené).
-# Untrusted e-mail + prompt-injection by cez Read exfiltroval config/secrets (App Passwords
-# všetkých účtov) a data/emailtasks.db (pošta všetkých userov). bwrap zamaskuje tie dva adresáre
-# tmpfs-om pred subprocessom; adresár príloh (cwd) sa re-exposne read-only.
+# bwrap (bubblewrap) — sandbox pre subprocess keď je povolený ktorýkoľvek nástroj na súbory (_SUBOROVE).
+# DÔVOD: `cwd` nástroje NEjailuje — claude-code -p prečíta ľubovoľnú absolútnu cestu (overené).
+# Untrusted e-mail + prompt-injection by cez Read/Grep exfiltroval config/secrets (App Passwords
+# všetkých účtov) a data/emailtasks.db (pošta všetkých userov), ale aj kľúče SSH, kanál Telegram, pamäť
+# a iné projekty v domove. Čo ohrada skryje a čo nechá: _jail_prefix.
 _BWRAP = shutil.which("bwrap")
+# Vlna 2b (1. 12. 2026, nález S2): nástroje na súbory – ohrada platí pre každý z nich, bez ohrady sa odoberú všetky.
+_SUBOROVE = ("Read", "Grep", "Glob")
+# HARDCODED (mená podľa programu Claude Code, nie podľa tohto stroja): čo z priečinka nastavení programu (~/.claude alebo
+# CLAUDE_CONFIG_DIR) ostáva v ohrade viditeľné, lebo to program potrebuje na prihlásenie a beh. Všetko ostatné v ňom sa skryje
+# (priečinky = prázdne a zapisovateľné ako po čerstvej inštalácii, súbory = prázdne). Ďalšie cesty: nastavenie ai.ohrada_ponechat.
+_CLAUDE_SUBORY = (".credentials.json", ".claude.json", "settings.json", "settings.local.json",
+                  "policy-limits.json", "policy-limits.json.signature.json", "policy-limits.json.stamp.json",
+                  "remote-settings.json", "remote-settings.json.synced-at", ".last-cleanup", ".last-update-result.json")
+_CLAUDE_PRIECINKY = ("hooks", "plugins")     # háky z nastavení účtu (chýbajúci skript háku by volanie zablokoval) a nainštalované doplnky
+_CLAUDE_SKRY_V = (os.path.join("plugins", "data"),)   # HARDCODED: uložené údaje doplnkov
+_DOMOV_SUBORY = (".claude.json",)            # HARDCODED: stav a prihlásenie programu priamo v domove
 
 # 22. 11. 2026 (plán nastavení inštalátora, rozhodnutie 5): chýbajúci príkaz motora NEMÁ tichú náhradu. Predtým sa potichu skúsilo
 # `npx --yes @anthropic-ai/claude-code -p`; na stroji bez npx to skončilo nezrozumiteľnou chybou. Teraz je to hneď jasná chyba.
@@ -85,16 +98,146 @@ def _engine_cmd(settings):
     return toks
 
 
-def _jail_prefix(cwd):
-    """bwrap wrapper: zamaskuj config/secrets a data/ (tmpfs) pred AI subprocessom, okrem cwd
-    (adresár príloh) ktorý bol pod data/ → re-exposni read-only. Rovnaké namespace binduje
-    zvyšok FS rw, aby npx/auth/hooks fungovali normálne."""
-    args = [_BWRAP, "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
-            "--tmpfs", SECRETS_DIR, "--tmpfs", DATA_DIR, "--chdir", cwd]
-    real_cwd = os.path.realpath(cwd)
-    if real_cwd.startswith(os.path.realpath(DATA_DIR) + os.sep):
-        args += ["--ro-bind", real_cwd, real_cwd]   # adresár príloh bol zamaskovaný tmpfs data/ → vráť ho (RO)
-    return args
+_VIE_TOOLS = {}   # (skutočná cesta programu, čas zmeny, veľkosť) → pozná prepínač --tools
+
+
+def _vie_tools(toks):
+    """Nález N8 (vlna 2b): pozná nainštalovaný program motora prepínač `--tools` (zoznam POVOLENÝCH vstavaných nástrojov)?
+    Zisťuje sa čítaním súboru programu – hľadá sa text jeho vlastnej nápovede, program sa NEspúšťa. Výsledok sa pamätá, kým sa súbor
+    nezmení. Neznámy tvar príkazu (npx, názov bez cesty, náhradný motor v testoch) = nepozná → prepínač sa nepridá."""
+    try:
+        cesta = os.path.realpath(toks[0])
+        if not (os.path.isabs(toks[0]) and os.path.isfile(cesta)):
+            return False
+        st = os.stat(cesta)
+        kluc = (cesta, st.st_mtime_ns, st.st_size)
+        if kluc not in _VIE_TOOLS:
+            hladane, najdene, zvysok = b"--tools <tools...>", False, b""   # HARDCODED: text nápovede programu Claude Code
+            with open(cesta, "rb") as f:
+                while not najdene:
+                    kus = f.read(4 << 20)
+                    if not kus:
+                        break
+                    najdene = hladane in zvysok + kus
+                    zvysok = kus[-len(hladane):]
+            _VIE_TOOLS.clear()
+            _VIE_TOOLS[kluc] = najdene
+        return _VIE_TOOLS[kluc]
+    except OSError:
+        return False
+
+
+def _pod(cesta, koren):
+    """cesta leží v strome koren (alebo je to on sám)."""
+    return cesta == koren or cesta.startswith(koren.rstrip(os.sep) + os.sep)
+
+
+def _prazdny():
+    """Prázdny súbor, ktorým sa v ohrade prekrývajú skryté súbory (čítajú sa ako prázdne, zápis zlyhá). Vzniká pri prvej potrebe
+    v data/; ak sa vytvoriť nedá, poslúži /dev/null (skrytý súbor sa potom nedá ani otvoriť)."""
+    cesta = os.path.join(DATA_DIR, ".ohrada-prazdny")
+    try:
+        if not os.path.isfile(cesta) or os.path.getsize(cesta):
+            os.makedirs(DATA_DIR, exist_ok=True)
+            open(cesta, "wb").close()
+        return cesta
+    except OSError:
+        return os.devnull
+
+
+def _skry(args, cesta):
+    """Jedna položka zmizne: priečinok = prázdny tmpfs (zapisovateľný, po skončení zahodený), súbor = prázdny len na čítanie.
+    Odkazy a zvláštne súbory sa nechávajú – cez odkaz sa pripojiť nedá a jeho cieľ sa skrýva na vlastnom mieste."""
+    if os.path.islink(cesta):
+        return
+    if os.path.isdir(cesta):
+        args += ["--tmpfs", cesta]
+    elif os.path.isfile(cesta):
+        args += ["--ro-bind", _prazdny(), cesta]
+
+
+def _skry_obsah(args, priecinok, nechaj=()):
+    """Skryje všetko priamo v priečinku okrem mien z `nechaj`. Priečinok sám ostáva skutočný (dá sa v ňom zapisovať a premenovať)."""
+    try:
+        mena = sorted(os.listdir(priecinok))
+    except OSError:
+        return
+    for m in mena:
+        if m not in nechaj:
+            _skry(args, os.path.join(priecinok, m))
+
+
+def _skry_strom(args, koren, nechaj):
+    """Skryje obsah `koren` okrem ciest z `nechaj`; do priečinkov, ktoré k nim vedú, zostúpi a skryje v nich to isté."""
+    try:
+        mena = sorted(os.listdir(koren))
+    except OSError:
+        return
+    for m in mena:
+        p = os.path.join(koren, m)
+        if p in nechaj:
+            continue
+        if not os.path.islink(p) and os.path.isdir(p) and any(_pod(k, p) for k in nechaj):
+            _skry_strom(args, p, nechaj)
+        else:
+            _skry(args, p)
+
+
+def _jail_prefix(cwd, toks=(), settings=None):
+    """bwrap wrapper (vlna 2b, 1. 12. 2026): pred AI podprocesom skry domov a projekt, vráť len to, čo motor potrebuje.
+    Skryté: celý domovský priečinok (kľúče SSH, iné projekty, pamäť, nastavenia iných programov) okrem súboru stavu programu
+    Claude a jeho priečinka nastavení; v priečinku nastavení všetko okrem _CLAUDE_SUBORY a _CLAUDE_PRIECINKY (teda aj kanál
+    Telegram, prepisy rozhovorov, pamäť projektov, uložené údaje doplnkov); celý obsah projektu vrátane config/secrets a data/.
+    Vrátené LEN NA ČÍTANIE: prázdne nastavenie MCP, pracovný priečinok príloh (cwd), program motora, cesty z nastavenia
+    ai.ohrada_ponechat. Domov a priečinok nastavení ostávajú skutočné priečinky (program v nich prepisuje prihlásenie premenovaním
+    súboru – cez pripojený súbor by to nešlo). Zvyšok FS (/usr, /etc, /tmp…) ostáva ako doteraz."""
+    real = os.path.realpath
+    domov, zaklad, pracovny = real(os.path.expanduser("~")), real(BASE_DIR), real(cwd)
+    nast = real(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(domov, ".claude"))
+    chranene = [domov, zaklad, nast, real(DATA_DIR), real(SECRETS_DIR)]
+
+    def vratit(p):
+        """Späť sa nikdy nevracia priečinok, v ktorom leží niečo chránené (vrátil by ho celý)."""
+        return os.path.exists(p) and not any(_pod(ch, p) for ch in chranene)
+
+    args = [_BWRAP, "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc"]
+    if os.path.isdir(domov) and domov != os.sep:
+        _skry_strom(args, domov, {zaklad, nast} | {os.path.join(domov, m) for m in _DOMOV_SUBORY})
+    if os.path.isdir(nast):
+        _skry_obsah(args, nast, _CLAUDE_SUBORY + _CLAUDE_PRIECINKY)
+        for m in _CLAUDE_SKRY_V:
+            _skry(args, os.path.join(nast, m))
+    _skry_obsah(args, zaklad)
+    for p in (SECRETS_DIR, DATA_DIR):               # ak ležia mimo projektu (iné rozloženie); v projekte ich už kryje riadok vyššie
+        if os.path.isdir(p) and not _pod(real(p), zaklad):
+            args += ["--tmpfs", p]
+
+    spat = []                                        # cesty vrátené len na čítanie
+    if os.path.isfile(EMPTY_MCP):
+        spat.append(real(EMPTY_MCP))
+    if pracovny != zaklad and vratit(pracovny):
+        spat.append(pracovny)                        # adresár príloh bol zamaskovaný → vráť ho (RO)
+    # program motora: súbor aj cieľ odkazu; ak je to bezpečné, celý ich priečinok (program vedľa seba máva knižnice)
+    programy = [t for t in toks if os.path.isabs(t)]
+    if toks and not os.path.isabs(toks[0]) and shutil.which(toks[0]):
+        programy.append(shutil.which(toks[0]))
+    uzol = shutil.which("node")                      # motor cez npx alebo skript pre node, keď je node nainštalovaný v domove
+    if uzol and _pod(real(uzol), domov):
+        spat.append(os.path.dirname(os.path.dirname(real(uzol))))
+    for t in programy:
+        for q in {t, real(t)}:
+            if os.path.exists(q) and any(_pod(q, ch) for ch in chranene):
+                spat.append(os.path.dirname(q) if vratit(os.path.dirname(q)) else q)
+    for t in ((settings or {}).get("ai") or {}).get("ohrada_ponechat") or []:
+        spat.append(real(os.path.expanduser(str(t))))
+    for p in dict.fromkeys(spat):
+        if vratit(p):
+            args += ["--ro-bind", p, p]
+    if toks and os.path.basename(toks[0]) == "npx":  # HARDCODED: vyrovnávacia pamäť npx – musí byť zapisovateľná
+        npm = os.path.join(domov, ".npm")
+        if os.path.isdir(npm):
+            args += ["--bind", npm, npm]
+    return args + ["--chdir", cwd]
 
 
 def run_claude(prompt, settings, *, allow_read=False, read_dir=None, tools=None, model=None, ucel=None, user_id=None):
@@ -125,9 +268,9 @@ def _spusti(prompt, settings, z, *, allow_read=False, read_dir=None, tools=None,
               (adresár príloh jedného e-mailu).
     model: voliteľný model len pre toto volanie (Komunikácia v2 krok 1, 16. 11. 2026 — model osoby pri automatickej odpovedi);
            None (default) = settings.ai.model ako doteraz.
-    BEZPEČNOSŤ Read: `cwd` sám Read NEjailuje (claude-code číta absolútne cesty). Preto keď je
-    Read povolený, subprocess beží v bwrap jaile (viď _jail_prefix) ktorý skryje secrets a DB.
-    FAIL-CLOSED: ak bwrap na stroji chýba, Read sa NEPOVOLÍ (radšej bez funkcie než bez sandboxu)."""
+    BEZPEČNOSŤ súborov: `cwd` sám nástroje NEjailuje (claude-code číta absolútne cesty). Preto keď je povolený
+    ktorýkoľvek z Read/Grep/Glob, subprocess beží v bwrap jaile (viď _jail_prefix), ktorý skryje domov, secrets a DB.
+    FAIL-CLOSED: ak bwrap na stroji chýba, Read, Grep ani Glob sa NEPOVOLIA (radšej bez funkcie než bez sandboxu)."""
     # ── rozhodni povolené nástroje ──
     if tools is not None:
         allowed = [t for t in tools if t in _DENY_ALL and t not in _NEVER_UNTRUSTED]
@@ -135,16 +278,23 @@ def _spusti(prompt, settings, z, *, allow_read=False, read_dir=None, tools=None,
         allowed = ["Read"]
     else:
         allowed = []
-    if "Read" in allowed and not _BWRAP:
-        allowed = [t for t in allowed if t != "Read"]   # fail-closed: bez sandboxu žiadny Read
+    v_ohrade = any(t in _SUBOROVE for t in allowed)
+    if v_ohrade and not _BWRAP:
+        allowed = [t for t in allowed if t not in _SUBOROVE]   # fail-closed: bez sandboxu žiadny nástroj na súbory
+        v_ohrade = False
     disallowed = [t for t in _DENY_ALL if t not in allowed]
     z["nastroje"] = len(allowed)
 
     # F5: prompt NIE JE v argv (ide cez stdin nižšie) — argv ostáva bez obsahu e-mailov.
-    cmd = _engine_cmd(settings) + [
+    toks = _engine_cmd(settings)
+    cmd = toks + [
         "--model", model or settings["ai"]["model"],
         "--strict-mcp-config", "--mcp-config", EMPTY_MCP,
     ]
+    # N8: zoznam POVOLENÝCH nástrojov (nový alebo premenovaný nástroj programu sa tak nedostane do volania sám), ak ho program pozná;
+    # zoznam zakázaných nižšie ostáva ako druhá vrstva. Vypnutie bez zásahu do kódu: nastavenie ai.nastroje_zoznam = false.
+    if settings["ai"].get("nastroje_zoznam", True) and _vie_tools(toks):
+        cmd += ["--tools", ",".join(allowed)]
     if allowed:
         cmd += ["--allowedTools", " ".join(allowed)]
     cmd += ["--disallowedTools", " ".join(disallowed)]
@@ -153,8 +303,8 @@ def _spusti(prompt, settings, z, *, allow_read=False, read_dir=None, tools=None,
     if "Read" in allowed and read_dir and os.path.isdir(read_dir):
         cwd = os.path.realpath(read_dir)   # pracovný adresár = prílohy daného e-mailu
 
-    if "Read" in allowed:
-        cmd = _jail_prefix(cwd) + cmd   # sandbox: skry secrets + DB pred untrusted obsahom
+    if v_ohrade:
+        cmd = _jail_prefix(cwd, toks, settings) + cmd   # sandbox: skry domov, secrets + DB pred untrusted obsahom
 
     z["druh"] = "platba"                          # počítadlo: chyba z nasledujúceho riadku = nepoužiteľný spôsob platby
     env, z["platba"], kluc = ai_motor_platba.prostredie()   # spôsob platby: kľúč API len v prostredí tohto podprocesu; nepoužiteľný → výnimka, motor sa nespustí

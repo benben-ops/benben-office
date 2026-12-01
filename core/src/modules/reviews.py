@@ -24,6 +24,7 @@ DEFAULTS = {"reviews.enabled": "1", "reviews.mode": "auto", "reviews.to_addr": d
 SIGN = db.APP_DEFAULTS.get("reviews.sign") or ""          # podpis je údaj inštalácie (config/local-defaults.json)
 CONTACT = db.APP_DEFAULTS.get("reviews.contact") or ""
 ACTOR = "rule"
+NEOVERENE = "reviews.neoverene."   # B1 (1. 12. 2026): <predpona><rowid> = čas, keď upozornenie bez overeného odosielateľa dostal správca (automat neodpovedal)
 
 
 def setting(conn, key, user_id=1):
@@ -169,6 +170,8 @@ def candidates(conn, user_id=1):
             continue
         if db.get_setting(conn, f"reviews.sent.{r['rowid']}", user_id):
             continue
+        if db.get_setting(conn, f"{NEOVERENE}{r['rowid']}", user_id):   # B1: upozornenie bez overeného odosielateľa už išlo správcovi
+            continue
         out.append(r)
     return out
 
@@ -194,6 +197,16 @@ def process(user_id=1, only_rowids=None):
         parsed = parse(r["subject"], r["body"])
         conn = db.get_conn()
         try:
+            # B1 (1. 12. 2026, src/modules/overenie_odosielatela.py): adresa odosielateľa sa dá podvrhnúť – pri „vynucovat“ automat odpovedá
+            # len na upozornenie s overeným odosielateľom; inak ho dostane správca (raz) a AI motor sa nad textom nespúšťa
+            from src.modules import overenie_odosielatela
+            neovereny = overenie_odosielatela.posud(conn, user_id, "reviews", [r["id"]], "recenzie")
+            if neovereny:
+                db.set_settings(conn, {f"{NEOVERENE}{r['rowid']}": str(int(time.time()))}, user_id)
+                audit.log(conn, user_id, ACTOR, "review_neovereny", str(r["rowid"]), r["account_id"], ok=False, detail=neovereny, commit=True)
+                notify.send_telegram(Txi("⚠️ Upozornenie na recenziu (správa č. {1}) automat nevybavil: {2}. Pozrite si správu v pošte.", **{"1": r['rowid'], "2": neovereny}), user_id, conn)
+                results.append({"rowid": r["rowid"], "name": parsed["name"], "stars": parsed["stars"], "mode": mode, "to": to_addr, "cc": None, "ok": False, "error": neovereny})
+                continue
             reply, source = compose(parsed, conn, user_id)
             self_addr = (accounts.get(r["account_id"]) or {}).get("email") or ""
             cc = self_addr if cc_self and self_addr and self_addr.lower() != to_addr.lower() else None

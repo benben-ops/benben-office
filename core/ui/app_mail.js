@@ -218,6 +218,7 @@ async function openMail(id){
           <div class="m-top">
             <span class="m-from">${esc(m.from)}</span>
             <span class="m-addr">${esc(m.from_addr)}</span>
+            ${m.overenie==='pass' ? `<span class="vchip" title="${Tx('Poštový server schránky potvrdil, že správa prišla z domény odosielateľa (SPF, DKIM alebo DMARC).')}">${Tx('✓ overený odosielateľ')}</span>` : m.overenie==='fail' ? `<span class="vchip" style="color:var(--p-crit)" title="${Tx('Overenie odosielateľa neprešlo – adresa odosielateľa môže byť podvrhnutá.')}">${Tx('⚠ odosielateľ neoverený')}</span>` : m.overenie==='chyba' ? `<span class="vchip" title="${Tx('Poštový server schránky k správe výsledok overenia odosielateľa nepripísal.')}">${Tx('? overenie odosielateľa chýba')}</span>` : ''}
             ${mailStateChips({ replied: lm.replied, handled: lm.handled, draft: m.draft })}
             <span class="vchip ${vk}">✦ ${esc(m.ai_verdict)}</span>
             <span class="vchip conf">${Tx('istota ${Math.round((m.confidence||0)*100)} %', {'Math.round((m.confidence||0)*100)': Math.round((m.confidence||0)*100)})}</span>

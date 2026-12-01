@@ -22,8 +22,8 @@
     ['limit_hod', Tx('Limit automatických odpovedí za hodinu'), Tx('prázdne = bez hodinového limitu (platí len limit za deň)'), 0, 100, 0, Tx('✓ Limit za hodinu uložený')],
   ];
   // názvy a „prázdne" hodnoty pre históriu zmien (kľúče z auditu osoba_set)
-  const nazvy = { ciel: Tx('Cieľ rozhovoru'), oneskorenie_s: Tx('Oneskorenie odpovede (s)'), kontext_n: Tx('Dĺžka kontextu'), limit_hod: Tx('Limit za hodinu'), dalsie_profily: Tx('Ďalšie profily') };
-  const prazdne = { ciel: Tx('nezadaný'), oneskorenie_s: Tx('predvolené'), kontext_n: Tx('predvolené'), limit_hod: Tx('bez limitu'), dalsie_profily: Tx('žiadne') };
+  const nazvy = { ciel: Tx('Cieľ rozhovoru'), oneskorenie_s: Tx('Oneskorenie odpovede (s)'), kontext_n: Tx('Dĺžka kontextu'), limit_hod: Tx('Limit za hodinu'), dalsie_profily: Tx('Ďalšie profily'), praca_centraly: Tx('Posunuté veci vybaví centrála') };
+  const prazdne = { ciel: Tx('nezadaný'), oneskorenie_s: Tx('predvolené'), kontext_n: Tx('predvolené'), limit_hod: Tx('bez limitu'), dalsie_profily: Tx('žiadne'), praca_centraly: Tx('vypnuté') };
   let novaOtvorena = false;
   const attr = v => esc(v || '').replace(/"/g, '&quot;');   // hodnota atribútu: meno z Telegramu je cudzí text
   let predvyplnene = null;   // krok 7: „Založiť osobu" z neznámeho Telegram chatu (záložka Kanály) → {meno, hodnota}
@@ -34,8 +34,23 @@
         <span style="display:flex;gap:6px"><input type="number" min="${lo}" max="${hi}" value="${k === 'limit_hod' && !o[k] ? '' : (o[k] == null ? def : o[k])}" ${k === 'limit_hod' ? `placeholder="${Tx('bez limitu')}"` : ''} data-kom-cislo-inp="${k}" style="${INP};width:104px"><button class="btn btn-ghost btn-sm" data-kom-cislo="${k}">${Tx('Uložiť')}</button></span></div>`).join('');
     return `<div style="padding:8px 0;border-bottom:1px dashed var(--line)"><span>${Tx('Cieľ rozhovoru<small style="display:block;color:var(--ink-3)">k čomu má AI rozhovor s touto osobou viesť; osobe sa neprezrádza · najviac 600 znakov, prázdne = bez cieľa</small>')}</span>
         <textarea id="komCiel" rows="3" maxlength="600" style="${INP};width:100%;margin-top:6px;resize:vertical">${esc(o.ciel || '')}</textarea>
-        <div style="text-align:right;margin-top:6px"><button class="btn btn-ghost btn-sm" data-kom-ciel>${Tx('Uložiť cieľ')}</button></div></div>${cisla}`;
+        <div style="text-align:right;margin-top:6px"><button class="btn btn-ghost btn-sm" data-kom-ciel>${Tx('Uložiť cieľ')}</button></div></div>${cisla}${praca(o)}`;
   }
+
+  /* ---------- 1. 12. 2026: posunuté veci osoby vybaví centrála (akcia osoba_set {praca_centraly}) ---------- */
+  function praca(o){   // '' = služba pole nevracia (pred reštartom) alebo inštalácia centrálu nemá
+    if (!o || !('praca_centraly' in o) || !o.praca_centraly_dostupna) return '';
+    return `<label style="${RIADOK};cursor:pointer"><span style="min-width:0;flex:1 1 260px">${Tx('Posunuté veci vybaví centrála<small style="display:block;color:var(--ink-3)">keď AI vec nevie vybaviť sama, osobe odíde „Pripravím a pošlem.“ a prácu urobí centrála – ty dostaneš len informáciu · zásahy do aplikácií a kódu, podozrivé správy a neoverený odosielateľ ostávajú tebe</small>')}</span>
+        <input type="checkbox" data-kom-praca ${o.praca_centraly ? 'checked' : ''} style="width:18px;height:18px;flex:none"></label>`;
+  }
+  document.addEventListener('change', async e => {
+    const t = e.target; if (!t || !t.dataset || !('komPraca' in t.dataset) || !t.closest || !t.closest('#komKarta')) return;
+    const Kom = window.Komunikacia, sel = Kom && Kom.state && Kom.state.sel; if (!sel || !Kom.act) return;
+    const on = !!t.checked;
+    if (!confirm(on ? Tx('Zapnúť? Veci, ktoré by AI posunula tebe, vybaví pre túto osobu centrála sama a tebe pošle len informáciu.') : Tx('Vypnúť? Veci, ktoré AI nevie vybaviť, pôjdu znova tebe.'))) { t.checked = !on; return; }
+    if (!(await Kom.act('osoba_set', { osoba_id: sel, praca_centraly: on }, on ? Tx('✓ Posunuté veci vybaví centrála') : Tx('✓ Posunuté veci pôjdu správcovi')))) t.checked = !on;
+    Kom.refresh();
+  });
 
   /* ---------- viac profilov na osobu (18. 11. 2026): riadok „Ďalšie profily" pod „Profil odpovedí" ---------- */
   const NAJVIAC_DALSICH = 2;

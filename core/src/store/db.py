@@ -364,6 +364,8 @@ APP_DEFAULTS = {
     "auth.session_hash": "0",       # krok B (23. 11. 2026): 1 = kľúč relácie je v tabuľke sessions len ako odtlačok SHA-256; prepína LEN scripts/relacie_odtlacky.py (najprv reštart brány a dlaždíc)
     "auth.allowed_origins": "127.0.0.1,localhost",  # CSV hostov Origin/Referer pre POST; HARDCODED len tento počítač (22. 11. 2026: bez mena pôvodnej inštalácie) – mená inštalácie sú v config/local-defaults.json
     "auth.lockout_base_sec": "30",  # lockout účtu po 5 zlyhaniach: base·2^n, strop 15 min
+    "auto.overenie_odosielatela": "vynucovat",   # B1 (1. 12. 2026): vypnute | zaznam | vynucovat – režim Auto a recenzie odpovedajú len overenému odosielateľovi (src/modules/overenie_odosielatela.py); existujúca inštalácia dostane pri aktualizácii „zaznam“ (db_schema_v6.existujuca_instalacia_overenie)
+    "auto.overenie_server": "",                  # B1: mená serverov (authserv-id), ktorých hlavičku s výsledkom overenia služba uzná, oddelené čiarkou; prázdne = podľa servera a domény schránky
     "auth.admin_keys": "auto.,triage.,auth.,sync.window_days,sync.core_path,report.",  # prefixy globálnych nastavení — zapisuje len admin (F1: + report.; A1 1. 12. 2026: + sync.core_path – priečinok na serveri, z ktorého sa importuje a do ktorého sa zapisuje)
     # F1 ranný súhrn (6. 11. 2026, src/modules/reports.py): jedna Telegram správa denne; kým admin nezapne report.enabled, nič sa neposiela
     "report.enabled": "0",
