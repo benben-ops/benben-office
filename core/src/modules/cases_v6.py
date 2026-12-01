@@ -110,24 +110,41 @@ def ensure_case_from_star(conn, user_id, email_row, actor="sync"):
 
 
 # ── followers ────────────────────────────────────────────────────────────────
-def follow(conn, case_id, user_id):
-    """True = nový sledovateľ (opakované volanie = False)."""
+# A8 (1. 12. 2026): prípad je riadok (používateľ, id) – to isté id (doména, adresa) môže mať viac vlastníkov. Sledovateľ sa preto viaže na
+# VLASTNÍKA, ktorý ho pridal (case_followers.owner_user_id): dostáva udalosti len jeho prípadu. Bez toho by si ktokoľvek založil vlastný
+# prípad s rovnakým id, pridal sa k nemu a dostával udalosti cudzieho. Riadok bez vlastníka (spred zmeny) platí pre všetkých ako doteraz.
+def _s_vlastnikom(conn, owner_user_id):
+    """Podmienka SQL a hodnoty pre sledovateľov jedného vlastníka. Stĺpec dopĺňa migrácia pri štarte služby (db_schema_v6.COLUMNS_V6);
+    skript centrály beží nad databázou aj pred reštartom → kým stĺpec nie je, platí pôvodné správanie (bez rozlíšenia vlastníka)."""
+    if owner_user_id is None or "owner_user_id" not in db._columns(conn, "case_followers"):
+        return "", ()
+    return " AND (owner_user_id=? OR owner_user_id IS NULL)", (int(owner_user_id),)
+
+
+def follow(conn, case_id, user_id, owner_user_id=None):
+    """True = nový sledovateľ (opakované volanie = False). owner_user_id = vlastník prípadu, ktorého udalosti má sledovateľ dostávať."""
+    if _s_vlastnikom(conn, owner_user_id)[0]:
+        return conn.execute("INSERT OR IGNORE INTO case_followers(case_id, user_id, owner_user_id) VALUES (?,?,?)",
+                            (case_id, int(user_id), int(owner_user_id))).rowcount > 0
     return conn.execute("INSERT OR IGNORE INTO case_followers(case_id, user_id) VALUES (?,?)",
                         (case_id, int(user_id))).rowcount > 0
 
 
-def unfollow(conn, case_id, user_id):
-    return conn.execute("DELETE FROM case_followers WHERE case_id=? AND user_id=?", (case_id, int(user_id))).rowcount > 0
+def unfollow(conn, case_id, user_id, owner_user_id=None):
+    kde, hodnoty = _s_vlastnikom(conn, owner_user_id)
+    return conn.execute("DELETE FROM case_followers WHERE case_id=? AND user_id=?" + kde, (case_id, int(user_id)) + hodnoty).rowcount > 0
 
 
-def followers(conn, case_id):
-    return [int(r[0]) for r in conn.execute("SELECT user_id FROM case_followers WHERE case_id=? ORDER BY user_id", (case_id,))]
+def followers(conn, case_id, owner_user_id=None):
+    kde, hodnoty = _s_vlastnikom(conn, owner_user_id)
+    return [int(r[0]) for r in conn.execute("SELECT user_id FROM case_followers WHERE case_id=?" + kde + " ORDER BY user_id", (case_id,) + hodnoty)]
 
 
-def followers_detail(conn, case_id):
+def followers_detail(conn, case_id, owner_user_id=None):
+    kde, hodnoty = _s_vlastnikom(conn, owner_user_id)
     return [{"user_id": int(r["user_id"]), "name": r["name"], "email": r["email"]} for r in conn.execute(
         """SELECT f.user_id, u.name, u.email FROM case_followers f LEFT JOIN users u ON u.id = f.user_id
-           WHERE f.case_id=? ORDER BY f.user_id""", (case_id,))]
+           WHERE f.case_id=?""" + kde.replace("owner_user_id", "f.owner_user_id") + " ORDER BY f.user_id", (case_id,) + hodnoty)]
 
 
 def is_follower(conn, case_id, user_id):
@@ -137,7 +154,7 @@ def is_follower(conn, case_id, user_id):
 def notify_user_ids(conn, case_id, owner_user_id):
     """Owner + followers, dedup, owner prvý (pre notify_matrix.recipients user_ids)."""
     out = [int(owner_user_id)]
-    for uid in followers(conn, case_id):
+    for uid in followers(conn, case_id, owner_user_id):   # A8: len sledovatelia prípadu TOHTO vlastníka
         if uid not in out:
             out.append(uid)
     return out
@@ -234,4 +251,4 @@ def case_meta(conn, user_id, case_id):
     c = db.get_case(conn, case_id, user_id)
     return {"level": int((c["level"] if c else None) or 1), "owner_role_id": c["owner_role_id"] if c else None,
             "notes": c["notes"] if c else None,
-            "followers": followers(conn, case_id), "is_follower": is_follower(conn, case_id, user_id)}
+            "followers": followers(conn, case_id, user_id if c else None), "is_follower": is_follower(conn, case_id, user_id)}

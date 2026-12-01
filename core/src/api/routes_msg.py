@@ -124,6 +124,11 @@ def handle_post(h, path, payload):
             if path == "/api/msg/send":
                 atts = [int(x) for x in (payload.get("attachments") or [])]
                 kanal = payload.get("channel") or "chat"
+                from src.api import routes_v6b
+                user = h._auth_user()
+                kluc = routes_v6b.is_token(user)   # A4 (1. 12. 2026): kľúč API tu obchádzal poistku (aktér natvrdo „ui“, zápis „odoslal človek“)
+                if kluc and (kanal == "tg_oznam" or atts):   # oznam robota a prílohy len z prihlásenej relácie (akcie poistky ich nepoznajú)
+                    return routes_v6b.len_relacia(h)
                 if kanal in ("telegram", "tg_oznam"):   # F11 (12. 10. 2026): z vlákna prípadu rovno do Telegramu (fronta tg_outbox → most)
                     from src.modules import messages_tg, tg_cesty
                     t = _tg_vlakno(conn, uid, tid)
@@ -137,10 +142,16 @@ def handle_post(h, path, payload):
                     st = tg_cesty.stav(conn, uid, t["case_id"])
                     if st and st["rozhovor"]["stav"] != "otvorene" and not payload.get("force"):   # zámok vidno pred odoslaním; force = „odoslať aj tak"
                         return _json(h, {"ok": False, "zamknute": True, "error": Tx("rozhovor je zamknutý: ") + st["rozhovor"]["dovod"]}, 409)
+                    if kluc:   # A4: kľúčom API tá istá kontrola a vykonanie ako akcia tg_send po potvrdení (poistka, aktér mcp), bez zápisu „odoslal človek“
+                        res = routes_v6b.odoslanie_klucom(user, "tg_send", {"case_id": t["case_id"], "text": payload.get("body") or ""})
+                        return _json(h, res, 200 if res.get("ok") else 403)
                     r = messages_tg.send(conn, uid, t["case_id"], payload.get("body") or "", actor="ui")
                     conn.commit()
                     comm_firewall.zapis_human(conn, uid, "tg", r.get("chat_id"), 0, "tg_send")   # krok 10a: len zápis do prehľadu poistky
                     return _json(h, {"ok": True, "id": r["msg_id"], "thread_id": r["thread_id"], "outbox_id": r["outbox_id"], "channel": "telegram"})
+                if kluc:   # A4: správa do vlákna kľúčom API = akcia msg_send (poistka kanála chat, aktér mcp, správa označená ako od AI)
+                    res = routes_v6b.odoslanie_klucom(user, "msg_send", {"thread_id": tid, "body": payload.get("body") or ""})
+                    return _json(h, res, 200 if res.get("ok") else 403)
                 m = messages.send(conn, uid, tid, payload.get("body") or "", payload.get("reply_to"), atts)
                 conn.commit()
                 return _json(h, {"ok": True, **m})

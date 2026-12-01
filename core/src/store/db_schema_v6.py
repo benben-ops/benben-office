@@ -111,11 +111,13 @@ RULE_ACTION_TO_VERDICT = {"delete": "noise", "archive": "noise", "mark_read": "n
 # add-only stĺpce (table → [(name, decl)])
 COLUMNS_V6 = {
     "emails": [("starred", "INTEGER DEFAULT 0"),     # odvodené z flags '\Flagged'
-               ("policy_verdict", "TEXT")],          # cache posledného rozhodnutia (F1)
+               ("policy_verdict", "TEXT"),           # cache posledného rozhodnutia (F1)
+               ("automat", "INTEGER DEFAULT 0")],    # A11 (1. 12. 2026): správu podľa hlavičiek poslal automat (src/modules/automaty.py) – do režimu Auto sa nepustí
     "mail_proposals": [("kind", "TEXT DEFAULT 'action'")],   # F1.3: action | policy (návrh policy odosielateľa)
     "cases": [("level", "INTEGER DEFAULT 1"),         # F3: 1 = sledovaná doména/prípad, 2 = hviezdička
               ("owner_role_id", "TEXT")],             # F3: rola s najvyššou relevanciou (notifikačná matica)
     "sessions": [("last_seen", "TEXT")],             # F5b: idle timeout (NULL = created_at); add-only, authgate/ekoauth kompatibilné
+    "case_followers": [("owner_user_id", "INTEGER")],   # A8 (1. 12. 2026): vlastník prípadu, ktorý sledovateľa pridal (NULL = záznam spred zmeny – platí pre všetkých vlastníkov)
     "chat_proposals": [("actor", "TEXT")],           # O6 (30. 11. 2026): aktér, ktorý návrh vytvoril (NULL = návrh spred zmeny) – potvrdí ten istý aktér alebo človek
 }
 

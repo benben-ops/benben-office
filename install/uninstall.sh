@@ -65,12 +65,15 @@ else
 fi
 if [ -n "$REMOVED_TIMERS" ] || [ "${REMOVED_CORE:-0}" -eq 1 ]; then systemctl --user daemon-reload 2>/dev/null || true; fi
 if [ "$PURGE" -eq 1 ]; then
-  echo "This deletes ALL data: mail database, attachments, memory, settings (also their backups, the questionnaire answers and the installation log), machine profile and scans, the Controller files of this installation (instructions controller/CLAUDE.md and their backups, permissions controller/.claude, controller/logs, controller/handoffs) and the compiled Python files (__pycache__). It cannot be undone."
+  echo "This deletes ALL data: mail database, attachments, memory, the stored mailbox passwords and keys (core/config/secrets), the list of mailboxes (core/config/accounts.json), settings (also their backups, the questionnaire answers and the installation log), machine profile and scans, the Controller files of this installation (instructions controller/CLAUDE.md and their backups, permissions controller/.claude, controller/logs, controller/handoffs) and the compiled Python files (__pycache__). It cannot be undone."
   printf 'Type DELETE to continue: '
   read -r answer
   if [ "$answer" = "DELETE" ]; then
     # shipped profile texts (core/data/charaktery) are part of the product and stay
     find "$R/core/data" -mindepth 1 -maxdepth 1 -not -name charaktery -exec rm -rf {} + 2>/dev/null || true
+    # passwords of the mailboxes and keys in readable form, and the list of the mailboxes (0.19.2: they used to stay on the disk)
+    rm -rf "$R/core/config/secrets" "$R/core/config/accounts.json"
+    rm -f "$R/core/config"/accounts.json.bak-*
     rm -rf "$R/core/logs" "$R/core/config/settings.json" "$R/core/config/local-defaults.json" "$R/memory/data" "$R/memory/config/identity.json"
     # machine profile and scans (they contain the name of the machine); the instruction machine/CLAUDE.md is part of the product and stays
     find "$R/machine" -mindepth 1 -maxdepth 1 -not -name CLAUDE.md -exec rm -rf {} + 2>/dev/null || true
@@ -97,6 +100,7 @@ if [ "$PURGE" -eq 1 ]; then
       [ -d "$R/_hlasenia" ] && echo "kept: $R/_hlasenia is not empty - it holds files this script does not know; delete it yourself if they are not needed" \
         || echo "empty folder _hlasenia removed"
     fi
+    echo "The passwords of the mailboxes were stored on this machine in readable form: cancel them at the mail provider (application passwords) or change them, and cancel any API key issued for this installation."
     echo "data and settings deleted"
     if [ "$CTRL_PREPARED" -eq 1 ]; then
       echo "kept outside this folder: the Telegram key, the plugin and the pairing in the settings folder of the program Claude (~/.claude) - remove them there if they are not needed"

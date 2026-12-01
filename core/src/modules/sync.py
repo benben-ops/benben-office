@@ -44,7 +44,7 @@ def validate_core(core_path):
     rc, out = _git(core_path, ["remote", "get-url", "origin"])
     if rc != 0:
         return {"valid": False, "error": Tx("core repo nemá remote 'origin'")}
-    return {"valid": True, "remote": out.strip()[:90]}
+    return {"valid": True}   # A1 (1. 12. 2026): adresa vzdialeného repozitára sa nevracia – býva v nej meno aj prístupový kľúč
 
 
 def export_to_core(core_path, user_id, enabled_accounts=None):
@@ -75,7 +75,10 @@ def export_to_core(core_path, user_id, enabled_accounts=None):
 
 
 def _upsert(conn, table, row):
-    cols = list(row.keys())
+    # A1 (1. 12. 2026): kľúče riadku sú zo súboru v repozitári používateľa a stávajú sa názvami stĺpcov → prepustia sa len stĺpce,
+    # ktoré tabuľka naozaj má (kľúč s vloženým SQL medzi nimi nie je); názov tabuľky je pevný z volajúceho
+    stlpce = db._columns(conn, table)
+    cols = [c for c in row.keys() if c in stlpce]
     conn.execute(f"INSERT OR REPLACE INTO {table}({','.join(cols)}) VALUES ({','.join('?'*len(cols))})",
                  [row[c] for c in cols])
 

@@ -326,6 +326,26 @@ def _stlpec_aktera(conn):
         conn.commit()
 
 
+def _adresat_navrhu(conn, user_id, name, args):
+    """A2 (1. 12. 2026): komu alebo čomu akcia otvára cestu – ide do popisu návrhu vždy, nie len pri presmerovanej odpovedi. Človek tak
+    pred potvrdením vidí adresáta preposlania, konceptu, odpovede, lístka poistky a prípad, ktorému sa zapína alebo vypína Auto."""
+    if name in ("send_reply", "save_draft", "forward"):
+        to = str(args.get("to_addr") or "").strip()
+        if not to and name != "forward":   # odpoveď a koncept bez to_addr idú odosielateľovi pôvodnej správy
+            try:
+                r = conn.execute("SELECT from_addr FROM emails WHERE rowid=? AND user_id=?", (int(args.get("rowid")), user_id)).fetchone()
+            except (TypeError, ValueError):
+                r = None
+            to = ((r["from_addr"] if r else "") or "").strip()
+        return to
+    if name == "comm_ticket_set":
+        return str(args.get("adresa") or "").strip()
+    if name == "case_auto_set":
+        pripad = str(args.get("case_id") or "").strip()
+        return Tx("{pripad}: zapnúť", pripad=pripad) if args.get("on") else Tx("{pripad}: vypnúť", pripad=pripad)
+    return ""
+
+
 def _mint_proposal(conn, user_id, name, args, spec, actor="chat"):
     """Uloží navrhnutú WRITE akciu do DB (prežije reštart) a vráti popis pre UI. O6 (30. 11. 2026): k návrhu sa uloží aktér, ktorý ho vytvoril."""
     _stlpec_aktera(conn)
@@ -338,8 +358,9 @@ def _mint_proposal(conn, user_id, name, args, spec, actor="chat"):
     label = spec["label_fn"](conn, user_id, args) if spec.get("label_fn") else popis_akcie(spec)   # V6: mailbox_cleanup = dry-run v labeli
     if name in ("send_reply", "save_draft") and args.get("attach"):
         label += Tx(" + prílohy ({1})", **{"1": len(args['attach'])})
-    if name == "send_reply" and (args.get("to_addr") or "").strip():
-        label += f" → {args['to_addr'].strip()}"
+    komu = _adresat_navrhu(conn, user_id, name, args)   # A2: adresát vždy v popise (predtým len pri odpovedi s to_addr)
+    if komu:
+        label += f" → {komu}"
     return {"token": token, "name": name, "label": label,
             "destructive": bool(spec.get("destructive")), "args": {k: v for k, v in args.items() if not str(k).startswith("_")}}
 
@@ -411,7 +432,9 @@ def chat_turn(user_id, thread_id, question):
                 + sanitize.HARDENING + "\n\n" + jazyk_vystupov.pokyn("rozhovor", _TOOL_CATALOG) + "\n\n"   # krok 7: jazyk výstupov AI (slovensky bez zmeny)
                 f"## Doterajšia konverzácia\n{transcript}\n\n"
                 f"## Aktuálna požiadavka\n{sanitize.field(question, 4000)}\n\n"
-                + (f"## Výsledky nástrojov (z tohto ťahu)\n{json.dumps(results_log, ensure_ascii=False)[:6000]}\n\n" if results_log else "")
+                # A2 (1. 12. 2026): výsledky čítacích nástrojov nesú telá cudzích mailov → do výzvy idú v označenom bloku ako ostatné
+                # nedôveryhodné údaje (ochranná veta sanitize.HARDENING hovorí práve o blokoch), nie ako voľný text
+                + (f"## Výsledky nástrojov (z tohto ťahu)\n{sanitize.wrap('VYSLEDKY', json.dumps(results_log, ensure_ascii=False), 6000)}\n\n" if results_log else "")
                 + "Napíš odpoveď ako text; akcie/nástroje (ak treba) daj do ```actions bloku na konci."
             )
             data = _parse(engine.run_claude(prompt, settings, ucel="rozhovor", user_id=user_id))
@@ -457,13 +480,26 @@ def chat_turn(user_id, thread_id, question):
 
 def _zuzuje_hranice(row):
     """Vypnutie Auto prípadu (`case_auto_set` s `on` = false) hranice poistky len zužuje – je to vypínač, ktorý musí centrále ostať
-    (pokyn správcu „vypni auto“). Zapnutie a všetky ostatné akcie hraníc ostávajú len na človeku."""
-    if row["name"] != "case_auto_set":
-        return False
+    (pokyn správcu „vypni auto“). Zapnutie a všetky ostatné akcie hraníc ostávajú len na človeku.
+    A9 (1. 12. 2026) – bežná práca centrály, ktorá hranice nemení, ostáva tiež: `case_party_set` BEZ adries (ciele, štýl, poznámky
+    účastníka; adresy sa pri tom nemenia) a `case_tg_mode_set` späť na `service` (rozhovor sa vracia pod pravidlá služby; odovzdanie
+    mostu = `local` potvrdí len človek)."""
     try:
-        return json.loads(row["args"] or "{}").get("on") is False
+        args = json.loads(row["args"] or "{}")
     except Exception:
         return False
+    if row["name"] == "case_auto_set":
+        return args.get("on") is False
+    if row["name"] == "case_party_set":
+        return "addresses" not in args
+    if row["name"] == "case_tg_mode_set":
+        return str(args.get("mode") or "service").strip().lower() == "service"
+    return False
+
+
+def _len_clovek(row):
+    """Návrh akcie, ktorú vykoná len človek s overeným pôvodom (príznak `len_clovek` v registri, okrem zúženia hraníc)."""
+    return bool((ALLOWED_ACTIONS.get(row["name"]) or {}).get("len_clovek")) and not _zuzuje_hranice(row)
 
 
 def _potvrdenie_zamietnute(row, user_id, actor, cutoff):
@@ -474,7 +510,7 @@ def _potvrdenie_zamietnute(row, user_id, actor, cutoff):
     Neplatný, vypršaný alebo cudzí návrh tu neposudzuje – rieši ho volajúci ako doteraz."""
     if not row or (row["ts"] or "") < cutoff or row["user_id"] != user_id or povod.overeny():
         return None
-    if (ALLOWED_ACTIONS.get(row["name"]) or {}).get("len_clovek") and not _zuzuje_hranice(row):
+    if _len_clovek(row):
         return Tx("akciu {name} vykoná len človek s overeným pôvodom – potvrď ju v aplikácii alebo príkazom v Telegrame", name=row["name"])
     if _akter(row["actor"]) != _akter(actor):
         return Tx("návrh vytvoril iný aktér – potvrdiť ho smie len ten istý aktér alebo človek v aplikácii")
@@ -492,7 +528,13 @@ def confirm_action(user_id, token, actor="chat"):
         _stlpec_aktera(conn)
         row = conn.execute("SELECT user_id, name, args, ts, actor FROM chat_proposals WHERE token=?", (token,)).fetchone()
         zamietnute = _potvrdenie_zamietnute(row, user_id, actor, cutoff)   # O6: pôvod a aktér potvrdenia – pred spotrebovaním návrhu
-        if zamietnute:
+        if zamietnute:   # A10 (1. 12. 2026): zamietnutý pokus ide do denníka – kto, akú akciu, prečo (kľúč návrhu sa nezapisuje, návrh ostáva platný)
+            try:
+                from src.modules import audit
+                audit.log(conn, user_id, _akter(actor) or "?", "confirm_denied", row["name"], None, ok=False, commit=True,
+                          detail="dovod=%s navrhol=%s" % ("len_clovek" if _len_clovek(row) else "iny_akter", _akter(row["actor"]) or "-"))
+            except Exception as e:   # noqa: BLE001 — chyba zápisu do denníka nesmie zmeniť výsledok (zamietnutie platí)
+                print(f"⚠️ záznam zamietnutého potvrdenia: {type(e).__name__}: {e}", flush=True)
             return {"ok": False, "error": zamietnute}
         conn.execute("DELETE FROM chat_proposals WHERE (token=? AND user_id=?) OR ts < ?", (token, user_id, cutoff))  # spotrebuj LEN vlastný + TTL cleanup (V6: cudzí pokus token nespáli)
         conn.commit()

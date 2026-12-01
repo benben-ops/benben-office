@@ -20,3 +20,14 @@ machine/*
 controller/config/centrala.json
 memory/config/identity.json
 memory/data/
+# files written by the installation and by the Controller (names, permissions, work records)
+install/answers.json
+install/INSTALL-LOG.md
+controller/CLAUDE.md
+controller/CLAUDE.md.*
+controller/.claude/
+controller/logs/
+controller/handoffs/
+controller/patches/apply.log
+memory/snapshots/
+memory/logs/

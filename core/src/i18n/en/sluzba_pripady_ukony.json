@@ -8,6 +8,7 @@
   "ids musí byť zoznam": "ids must be a list",
   "chýba case_id": "missing case_id",
   "prípad nenájdený": "case not found",
+  "používateľ nenájdený": "user not found",
   "len admin": "admin only",
   "zvyčajne len prečítaš": "you usually just read them",
   "zvyčajne prečítaš a archivuješ": "you usually read and archive them",

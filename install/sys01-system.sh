@@ -118,7 +118,9 @@ row "account of the office" "$ACCOUNT"
 if [ "$ACCESS" = public ]; then row "access (from the answers)" "public name $HOST -> 127.0.0.1:$PORT"; else row "access (from the answers)" "this machine only - no web server, no certificate, no firewall rule"; fi
 
 # 2) public access: what must hold BEFORE anything is changed
-WANT="$(printf '%s\n%s {\n\treverse_proxy 127.0.0.1:%s\n}' "$MARK" "$HOST" "$PORT")"
+# admin off: Caddy otherwise listens on localhost:2019 without a sign-in and any local process could replace its whole
+# configuration there. Without that interface a change is taken over only by a restart of Caddy (a reload needs it).
+WANT="$(printf '%s\n{\n\tadmin off\n}\n%s {\n\treverse_proxy 127.0.0.1:%s\n}' "$MARK" "$HOST" "$PORT")"
 caddy_file() {   # prints: absent · ours · ours-other · package · same-work · foreign · unreadable
   [ -e "$CADDYFILE" ] || { echo absent; return; }
   [ -r "$CADDYFILE" ] || { echo unreadable; return; }
@@ -132,6 +134,7 @@ caddy_file() {   # prints: absent · ours · ours-other · package · same-work 
 foreign() {
   block "$CADDYFILE has content that this script did not write ($1). It is not changed. Add these lines to it yourself, or move your content away and run the script again:"
   printf '%s\n' "$WANT" | sed -e 1d -e 's/^/        /'
+  echo "        (the block with \"admin off\" belongs to the top of the file, as its global options; with it Caddy takes a change of the file over only after a restart, not after a reload)"
 }
 if has web; then
   MY="$(ip -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4}' | sort -u | tr '\n' ' ')"
@@ -204,11 +207,11 @@ if has web; then
     unreadable) [ "$APPLY" -eq 1 ] && foreign "it cannot be read" || row "Caddy file" "CANNOT BE READ - not changed (see STOP above)" ;;
     absent) row "Caddy file" "MISSING"; write_caddy_file; CHANGED=1 ;;
     package) row "Caddy file" "the sample file of the package - replaced after a backup"; write_caddy_file; CHANGED=1 ;;
-    ours-other) row "Caddy file" "written by this script for another name or port - rewritten after a backup"; write_caddy_file; CHANGED=1 ;;
+    ours-other) row "Caddy file" "written by this script for another name or port, or by its older version - rewritten after a backup"; write_caddy_file; CHANGED=1 ;;
   esac
   if [ "$STATE" != foreign ] && [ "$STATE" != unreadable ]; then
     systemctl is-enabled --quiet caddy 2>/dev/null || run systemctl enable caddy
-    if [ "$CHANGED" -eq 1 ] || ! systemctl is-active --quiet caddy 2>/dev/null; then run systemctl reload-or-restart caddy
+    if [ "$CHANGED" -eq 1 ] || ! systemctl is-active --quiet caddy 2>/dev/null; then run systemctl restart caddy
     else row "Caddy service" "enabled and running - nothing to do"; fi
   fi
 fi

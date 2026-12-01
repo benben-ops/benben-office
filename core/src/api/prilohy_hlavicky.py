@@ -31,6 +31,12 @@ def content_disposition(nazov, v_okne=False, predvoleny="subor"):
     return f"{'inline' if v_okne else 'attachment'}; filename=\"{ascii_nazov}\"; filename*=UTF-8''{quote(nazov)}"
 
 
+def v_okne(mime):
+    """A12 (1. 12. 2026): je to obrázok, ktorý služba podá v okne (náhľad)? Rozhranie podľa toho ponúka náhľad – SVG, BMP a iné
+    `image/*` mimo zoznamu idú len na stiahnutie (predtým sa ponúkli ako náhľad a ukázal sa rozbitý obrázok)."""
+    return str(mime or "").split(";", 1)[0].strip().lower() in V_OKNE
+
+
 def priloha(mime, nazov, predvoleny="priloha"):
     """Príloha pošty alebo Správ → (typ odpovede, hlavičky navyše pre `Handler._send`).
     Obrázok zo zoznamu `V_OKNE` sa podá pod svojím typom v okne; všetko ostatné ako `application/octet-stream` na stiahnutie."""

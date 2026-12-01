@@ -66,6 +66,8 @@
   "attach obsahuje neplatný alebo cudzí rowid": "attach contains an invalid rowid or one that belongs to someone else",
   "attach: príloha {1} neexistuje alebo nie je stiahnutá — použi list_attachments {rowid} a vezmi att_id z výsledku": "attach: attachment {1} does not exist or is not downloaded — use list_attachments {rowid} and take att_id from the result",
   "forward vyžaduje platnú e-mailovú adresu (to_addr)": "forward requires a valid email address (to_addr)",
+  "{pripad}: zapnúť": "{pripad}: turn on",
+  "{pripad}: vypnúť": "{pripad}: turn off",
   "+ prílohy ({1})": "+ attachments ({1})",
   "prázdna otázka": "empty question",
   "príliš veľa požiadaviek — počkaj chvíľu (limit {_RATE_MAX}/{_RATE_WINDOW}s)": "too many requests — wait a moment (limit {_RATE_MAX}/{_RATE_WINDOW}s)",

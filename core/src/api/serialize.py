@@ -8,6 +8,7 @@ import time
 from datetime import datetime, date, timedelta
 
 from src.store import db
+from src.api import prilohy_hlavicky
 from src.i18n import Tx, Tx_, den
 
 # Prezentačné konštanty (zhodné s pôvodným prototypom)
@@ -424,7 +425,7 @@ def mail_detail(conn, rowid, user_id=1):
         "mime_type": a["mime_type"] or "application/octet-stream",
         "size_bytes": a["size_bytes"] or 0,
         "is_inline": bool(a["is_inline"]),
-        "is_image": (a["mime_type"] or "").startswith("image/"),
+        "is_image": prilohy_hlavicky.v_okne(a["mime_type"]),   # A12 (1. 12. 2026): náhľad len pre typy, ktoré služba podá v okne
         "url": f"/api/attachment/{a['id']}",
     } for a in db.get_attachments(conn, r["id"], user_id)]
     # Členstvo v sledovanom prípade (rovnaká logika ako v mails()) — pre tlačidlo Prípad v detaile.

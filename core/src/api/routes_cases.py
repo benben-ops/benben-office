@@ -3,7 +3,8 @@
 handle_get/handle_post vracajú True ak cestu obslúžili; volajú sa AŽ PO overení prihlásenia.
   GET  /api/case/followers?case_id=   owner alebo follower: {followers[], is_follower, level, owner_role_id}
   GET  /api/case/events?case_id=      posledných 20 udalostí prípadu z audit_log (len riadky volajúceho)
-  POST /api/case/follow|unfollow      {case_id} — prípad musí existovať (sledovaný niekým)
+  POST /api/case/follow|unfollow      {case_id, user_id?} — sledovateľa pridá a odoberie len vlastník prípadu alebo správca (user_id = koho,
+                                      bez neho seba); sledovateľ smie odobrať sám seba. Inak 404 (A8, 1. 12. 2026 – samoprihlásenie zrušené)
   POST /api/case/level                owner: {case_id, level 1|2}
   POST /api/case/owner_role           owner: {case_id, role_id} (prázdne = zrušiť)
   POST /api/case/note                 owner: {case_id, note} → udalosť `note` (owner + followers)
@@ -40,7 +41,7 @@ def _case_id(h, payload=None):
 def _meta(conn, uid, cid):
     from src.modules import case_auto
     return {"ok": True, "case_id": cid, **cases_v6.case_meta(conn, uid, cid), "auto": case_auto.is_auto(conn, cid, uid),
-            "followers_detail": cases_v6.followers_detail(conn, cid) if db.get_case(conn, cid, uid) else []}
+            "followers_detail": cases_v6.followers_detail(conn, cid, uid) if db.get_case(conn, cid, uid) else []}
 
 
 def handle_get(h, path):
@@ -81,10 +82,33 @@ def handle_post(h, path, payload):
     conn = db.get_conn()
     try:
         if op in ("follow", "unfollow"):
-            if not cases_v6.case_exists(conn, cid) and not db.get_case(conn, cid, uid):
+            # A8 (1. 12. 2026): sledovateľ dostáva udalosti prípadu (zhrnutia novej pošty, poznámky) → pridať ho smie len vlastník prípadu
+            # alebo správca; predtým sa k cudziemu prípadu prihlásil ktokoľvek sám. Odobrať seba smie sledovateľ vždy.
+            vlastnik = db.get_case(conn, cid, uid) is not None
+            spravca = (h._auth_user().get("role") or "") == "admin" and cases_v6.case_exists(conn, cid)
+            try:
+                koho = int(payload.get("user_id") or uid)
+            except (TypeError, ValueError):
+                return _json(h, {"ok": False, "error": Tx("používateľ nenájdený")}, 400)
+            sam_seba_von = op == "unfollow" and koho == int(uid) and cases_v6.is_follower(conn, cid, uid)
+            if not (vlastnik or spravca or sam_seba_von):
                 return _json(h, {"ok": False, "error": Tx("prípad nenájdený")}, 404)
-            changed = cases_v6.follow(conn, cid, uid) if op == "follow" else cases_v6.unfollow(conn, cid, uid)
-            audit.log(conn, uid, "ui", f"case_{op}", cid, None, ok=True, detail=f"changed={int(changed)}")
+            if op == "follow" and not conn.execute("SELECT 1 FROM users WHERE id=?", (koho,)).fetchone():
+                return _json(h, {"ok": False, "error": Tx("používateľ nenájdený")}, 400)
+            # vlastník, ku ktorému sa sledovateľ viaže: volajúci vlastník; správca bez vlastného prípadu = payload.owner_user_id alebo prvý vlastník
+            ciho = uid if vlastnik else None
+            if not vlastnik and spravca:
+                try:
+                    ciho = int(payload.get("owner_user_id") or 0) or None
+                except (TypeError, ValueError):
+                    ciho = None
+                if ciho is None or db.get_case(conn, cid, ciho) is None:
+                    r = conn.execute("SELECT user_id FROM cases WHERE id=? AND watched=1 ORDER BY user_id LIMIT 1", (cid,)).fetchone()
+                    ciho = int(r["user_id"]) if r else None
+            changed = cases_v6.follow(conn, cid, koho, ciho) if op == "follow" else cases_v6.unfollow(conn, cid, koho, None if sam_seba_von else ciho)
+            audit.log(conn, uid, "ui", f"case_{op}", cid, None, ok=True, detail=f"changed={int(changed)} user={koho}")
+            if koho != int(uid) and changed:   # dotknutý používateľ to vidí vo svojich udalostiach prípadu
+                audit.log(conn, koho, "ui", f"case_{op}", cid, None, ok=True, detail=f"by={uid}")
             conn.commit()
             return _json(h, {**_meta(conn, uid, cid), "changed": changed})
         # owner-only

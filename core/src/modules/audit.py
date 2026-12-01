@@ -27,6 +27,7 @@ def _actions_log():
 ACTIONS_LOG = _actions_log()
 SERVER_LOG = os.path.join(LOG_DIR, "server.log")
 ACTIONS_LOG_MAX_BYTES = 2_000_000
+TARGET_MAX = 500   # A6 (1. 12. 2026): najväčšia dĺžka cieľa záznamu (rovnaká ako pri podrobnosti); bežné ciele (Message-ID, prípad, adresa) sú kratšie
 ACTIONS_LOG_BACKUPS = 5
 SERVER_LOG_MAX_BYTES = 5_000_000
 
@@ -61,9 +62,10 @@ def log(conn, user_id, actor, action, target, account_id=None, ok=True, detail=N
     """Zapíše audit riadok (DB + súbor). commit=False → volajúci commitne spolu s vlastnou zmenou."""
     ts = int(time.time())
     det = None if detail is None else str(detail)[:500]
+    target = None if target is None else str(target)[:TARGET_MAX]   # A6 (1. 12. 2026): cieľ býva vstup zvonka (e-mail pri prihlásení) → orezaný v databáze aj v súbore
     conn.execute(
         "INSERT INTO audit_log(ts, user_id, actor, action, target, account_id, ok, detail) VALUES (?,?,?,?,?,?,?,?)",
-        (ts, user_id, actor, action, str(target) if target is not None else None, account_id, 1 if ok else 0, det))
+        (ts, user_id, actor, action, target, account_id, 1 if ok else 0, det))
     if commit:
         conn.commit()
     try:

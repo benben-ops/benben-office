@@ -13,6 +13,8 @@ from datetime import datetime, timezone, timedelta
 from email.header import decode_header, make_header
 from email.utils import parsedate_to_datetime, getaddresses
 from html import unescape
+from src.connectors import html_bloky
+from src.modules import automaty
 from src.i18n import Tx, Txi
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -100,8 +102,6 @@ def _clean_text(s):
 # Markdown, takže odsadený text = blok kódu a prázdne odsadené riadky zaberú celý limit znakov. Preto sa text pred uložením upratuje
 # (_tidy_text), tabuľky a odkazy z HTML sa zachovajú (_html_to_text) a keď je textová časť mailu zjavne pokazená (väčšinou medzery
 # alebo vypísané štýly), použije sa HTML časť (_extract_body).
-_CSS_RE = re.compile(r"(?s)@media[^{}]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}|[.#*\w][^{}\n;]{0,160}\{[^{}]*?[\w-]+\s*:[^{}]*\}")
-_CSS_COMMENT_RE = re.compile(r"(?s)/\*.*?\*/")
 _LINK_MAX = 800      # dlhší odkaz (sledovacie adresy) sa do textu nevkladá – ostane len jeho popis
 _CELL = "\x1f"       # dočasná značka konca bunky tabuľky
 
@@ -110,17 +110,17 @@ def _tidy_text(s):
     """Upratanie textu tela: bez vypísaných štýlov, bez odsadenia riadkov, najviac jeden prázdny riadok za sebou.
     Vracia (text, nasli_sa_styly)."""
     s = (s or "").replace("\r\n", "\n").replace("\r", "\n")
-    s, n = _CSS_RE.subn(" ", s)
+    s, n = html_bloky.bez_stylov(s)   # A5 (1. 12. 2026): vypísané štýly a ich komentáre v čase úmernom dĺžke (pôvodné výrazy: html_bloky.py)
     if n:
-        s = _CSS_COMMENT_RE.sub(" ", s)
+        s = html_bloky.bez_css_komentarov(s)
     lines = [re.sub(r"[ \t\xa0]+", " ", ln).strip() for ln in s.split("\n")]
     s = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
     return s.strip(), bool(n)
 
 
-def _html_link(m):
-    url = unescape(m.group(1) or "").strip()
-    text = re.sub(r"\s+", " ", unescape(re.sub(r"(?s)<[^>]+>", " ", m.group(2) or ""))).strip()
+def _html_link(adresa, popis):
+    url = unescape(adresa or "").strip()
+    text = re.sub(r"\s+", " ", unescape(html_bloky.bez_znaciek(popis or ""))).strip()
     if not text:
         return " "
     if not re.match(r"(?i)^(https?://|mailto:)", url) or len(url) > _LINK_MAX or text == url or "]" in text or ")" in url:
@@ -128,15 +128,19 @@ def _html_link(m):
     return " [" + text + "](" + url + ") "
 
 
+# A5 (1. 12. 2026): telo je od cudzieho odosielateľa → pred spracovaním sa oreže a bloky script/style/head/title a komentáre HTML sa
+# odstraňujú jedným prechodom (src/connectors/html_bloky.py; pôvodné dva výrazy mali pri neukončenom bloku čas rastúci s druhou mocninou).
+TELO_MAX_SPRACOVANIE = 500_000
+
+
 def _html_to_text(html):
-    text = re.sub(r"(?is)<(script|style|head|title).*?</\1>", " ", html or "")
-    text = re.sub(r"(?s)<!--.*?-->", " ", text)
+    text = html_bloky.bez_komentarov(html_bloky.bez_blokov(html or ""))
     text = re.sub(r"[\r\n\t]+", " ", text)                     # zalomenia zdroja HTML nie sú zalomenia textu
-    text = re.sub(r"(?is)<a\b[^>]*?href\s*=\s*[\"']([^\"']*)[\"'][^>]*>(.*?)</a>", _html_link, text)
+    text = html_bloky.odkazy(text, _html_link)
     text = re.sub(r"(?i)</(td|th)\s*>", _CELL, text)
-    text = re.sub(r"(?i)<li\b[^>]*>", "\n- ", text)
+    text = html_bloky.polozky_zoznamu(text)
     text = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|table|li|ul|ol|h[1-6]|blockquote)\s*>", "\n", text)
-    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    text = html_bloky.bez_znaciek(text)
     text = unescape(text).replace("\xa0", " ")  # dekóduj VŠETKY HTML entity (&#225;→á, &aacute;→á, &nbsp;→ …)
     rows = []
     for ln in text.split("\n"):
@@ -177,6 +181,7 @@ def _extract_body(msg, max_chars):
             html = decoded
         else:
             plain = decoded
+    plain, html = plain[:TELO_MAX_SPRACOVANIE], html[:TELO_MAX_SPRACOVANIE]   # A5: orezanie PRED spracovaním (max_chars sa uplatní až po ňom)
     raw = plain.strip()
     body, css = _tidy_text(raw)
     if html.strip() and (not body or css or (len(raw) > 500 and len(body) < 0.6 * len(raw))):
@@ -255,6 +260,7 @@ def _parse_header_fields(msg, uid, folder, flags, account):
         "snippet": "", "body": "",
         "folder": folder, "flags": flags, "raw_uid": int(uid),
         "unread": 0 if "\\Seen" in flags else 1,
+        "automat": 1 if automaty.z_hlaviciek(msg) else 0,   # A11 (1. 12. 2026): správu poslal automat → do režimu Auto sa nepustí
     }
 
 
@@ -590,7 +596,7 @@ def empty_trash(account):
 
 
 # ── Windowed incremental sync primitíva ─────────────────────────────────────
-META_FIELDS = "(FLAGS BODY.PEEK[HEADER.FIELDS (MESSAGE-ID FROM TO SUBJECT DATE REFERENCES IN-REPLY-TO)])"
+META_FIELDS = "(FLAGS BODY.PEEK[HEADER.FIELDS (MESSAGE-ID FROM TO SUBJECT DATE REFERENCES IN-REPLY-TO AUTO-SUBMITTED PRECEDENCE)])"   # A11 (1. 12. 2026): + hlavičky automatov
 
 
 def _safe_logout(conn):

@@ -14,6 +14,7 @@ from urllib.parse import urlparse, parse_qs
 from src.store import db
 from src.store import db_schema_sent as sent_db
 from src.connectors import imap_client
+from src.api import prilohy_hlavicky
 from src.i18n import Tx
 
 _ATT_RE = re.compile(r"^/api/sent/(\d+)/attachment/(\d+)$")
@@ -132,7 +133,7 @@ def _detail(h, conn, uid, sent_id, colors):
         res = _fetch_full(conn, uid, r)
         if res:
             atts = [{"idx": i, "filename": a["filename"], "mime_type": a["mime_type"], "size_bytes": a["size_bytes"],
-                     "is_inline": bool(a["is_inline"]), "is_image": (a["mime_type"] or "").startswith("image/")}
+                     "is_inline": bool(a["is_inline"]), "is_image": prilohy_hlavicky.v_okne(a["mime_type"])}   # A12 (1. 12. 2026): náhľad len pre typy podávané v okne
                     for i, a in enumerate(res.get("attachments") or [])]
             sent_db.set_body(conn, r["id"], res["body"], res["snippet"], atts)
             r = sent_db.get_sent(conn, uid, sent_id)

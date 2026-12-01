@@ -6,6 +6,10 @@
 - login_allowed / login_failed / login_ok: okno 5 zlyhaní / 5 min per IP+e-mail (pôvodné z app.py) + lockout
   per účet (e-mail, bez ohľadu na existenciu — žiadna enumerácia): po 5 zlyhaniach 30 s, potom ×2, strop 15 min
   (auth.lockout_base_sec). Audit login_failed / login_locked. Hláška generická.
+  A6 (1. 12. 2026): zámok účtu platí pre adresy klientov, ktoré na účte zlyhali. Adresa, ktorá na účte nezlyhala, smie počas zámku
+  skúsiť prihlásenie raz, spolu najviac ZAMOK_CISTE_MAX takých adries na jeden zámok; jej neúspech zámok nepredlžuje (počíta sa do
+  ďalšieho). Držiteľ účtu so správnym heslom sa tak z vlastnej adresy prihlási, hoci mu účet niekto zamyká; hádanie hesla striedaním
+  adries je obmedzené tým istým stropom.
   Kľúče LEN_OKNO (`__reset__`, `__invite__` – obnova hesla a pozvánky, 30. 11. 2026): len okno podľa adresy klienta, bez zámku.
 - filter_settings: globálne kľúče (auth.admin_keys — prefixy) smie zapísať len admin (spec F5 bod 2 rozšírenie).
 - scope_user_id: admin → None (všetky účty), inak id volajúceho (run_fetch/run_sync filter).
@@ -24,17 +28,20 @@ LOGIN_WINDOW = 300            # okno (s)
 LOCKOUT_THRESHOLD = 5         # zlyhaní per účet → lockout
 LOCKOUT_CAP_SEC = 900         # strop lockoutu (15 min)
 LOCKOUT_BASE_DEFAULT = 30
+ZAMOK_CISTE_MAX = 3           # A6: počas jedného zámku účtu najviac toľko pokusov z adries, ktoré na účte dovtedy nezlyhali (jedna adresa = jeden pokus)
+ZAMOK_ADRIES_MAX = 200        # A6: strop pamätaných zlyhaných adries na účet; pri plnom zozname zámok platí pre všetkých (ako pred zmenou)
 ORIGIN_EXEMPT_PATHS = ("/api/auth/login",)   # jediný POST bez Origin/Referer aj bez Bearer
 # O3 (30. 11. 2026): spoločné kľúče verejných ciest (obnova hesla, prijatie pozvánky) – len okno pokusov podľa adresy klienta.
 # Zámok „účtu“ by tu bol jeden pre celý svet: päť požiadaviek od kohokoľvek by obnovu hesla a pozvánky vyplo všetkým.
 LEN_OKNO = ("__reset__", "__invite__")
+VNUTORNE_KLUCE = ("reset.", "invite.", "cal.ics_token")   # A7: kľúče nastavení, ktoré cez /api/settings nezapíše nikto
 GENERIC_LOGIN_ERROR = Tx_("nesprávny e-mail alebo heslo")
 THROTTLE_ERROR = Tx_("príliš veľa pokusov — skús o pár minút")
 
 _clock = time.time            # testy môžu podstrčiť vlastné hodiny
 _lock = threading.Lock()
 _attempts = {}                # "ip:email" -> [ts zlyhaní v okne]
-_lockouts = {}                # email -> {"fails": n, "until": ts}
+_lockouts = {}                # email -> {"fails": n, "until": ts, "ips": {adresy, ktoré na účte zlyhali}, "ciste": {adresy s povoleným pokusom počas tohto zámku}}
 
 
 def _json(h, obj, code):
@@ -123,9 +130,15 @@ def lockout_state(email):
 def login_allowed(ip, email):
     """False = odmietni 429 (okno per IP+e-mail vyčerpané alebo účet v lockoute). Pokusy počas lockoutu
     sa nepočítajú ani neauditujú (žiadny spam auditu pri brute-force). Kľúče LEN_OKNO: len okno podľa adresy klienta."""
-    if email not in LEN_OKNO and lockout_state(email)[0]:
-        return False
     now = _clock()
+    if email not in LEN_OKNO:
+        with _lock:
+            st = _lockouts.get((email or "").strip().lower())
+            if st and st["until"] > now:   # A6: zámok platí pre zlyhané adresy; čistá adresa smie skúsiť raz, kým je voľný počet zámku
+                if (ip in st["ips"] or ip in st["ciste"] or len(st["ciste"]) >= ZAMOK_CISTE_MAX
+                        or len(st["ips"]) >= ZAMOK_ADRIES_MAX):
+                    return False
+                st["ciste"].add(ip)
     with _lock:
         q = [t for t in _attempts.get(_key(ip, email), []) if now - t < LOGIN_WINDOW]
         _attempts[_key(ip, email)] = q
@@ -145,13 +158,17 @@ def login_failed(ip, email, user_id=None):
         return 0
     with _lock:
         _attempts.setdefault(_key(ip, em), []).append(now)
-        st = _lockouts.setdefault(em, {"fails": 0, "until": 0})
+        st = _lockouts.setdefault(em, {"fails": 0, "until": 0, "ips": set(), "ciste": set()})
         st["fails"] += 1
         fails = st["fails"]
+        cisty = st["until"] > now and ip in st["ciste"]   # A6: povolený pokus z čistej adresy počas zámku – zámok nepredlžuje
+        if len(st["ips"]) < ZAMOK_ADRIES_MAX:
+            st["ips"].add(ip)
         lock_sec = 0
-        if fails >= LOCKOUT_THRESHOLD:
+        if fails >= LOCKOUT_THRESHOLD and not cisty:
             lock_sec = min(LOCKOUT_CAP_SEC, _lockout_base() * (2 ** (fails - LOCKOUT_THRESHOLD)))
             st["until"] = now + lock_sec
+            st["ciste"] = set()   # nový zámok = nový počet pokusov z čistých adries
     _audit("login_failed", em, f"ip={ip} fails={fails}", user_id)
     if lock_sec:
         _audit("login_locked", em, f"ip={ip} fails={fails} lock_sec={lock_sec}", user_id)
@@ -190,12 +207,17 @@ def filter_settings(user, updates):
     """(povolené updates, preskočené kľúče). Ne-admin nesmie zapísať globálne kľúče (auth.admin_keys prefixy);
     UI posiela všetky polia naraz, preto sa globálne LEN vynechajú (odpoveď ich vráti v `skipped`)."""
     updates = dict(updates or {})
-    skipped = []
+    # A7 (1. 12. 2026): vnútorné kľúče (token obnovy hesla a pozvánky s platnosťou, token kalendára) si cez nastavenia nezapíše nikto, ani
+    # správca – zapisujú ich len vlastné cesty služby (auth.py, /api/ics_token). Inak by sa z dočasnej relácie dal vyrobiť trvalý prístup.
+    skipped = [k for k in updates if str(k).startswith(VNUTORNE_KLUCE)]
+    for k in skipped:
+        updates.pop(k, None)
     if not is_admin(user):
         prefixes = admin_key_prefixes()
-        skipped = [k for k in updates if any(k == p or k.startswith(p) for p in prefixes)]
-        for k in skipped:
+        globalne = [k for k in updates if any(k == p or k.startswith(p) for p in prefixes)]
+        for k in globalne:
             updates.pop(k, None)
+        skipped += globalne
     # Komunikácia v2 krok 3 (16. 11. 2026): strop nástrojov AI chatu — kľúče stropu sa tadiaľto nezapisujú (nikomu), nástroj nad strop ostane vypnutý
     if any(k.startswith("mailchat.") for k in updates):
         from src.modules import komunikacia

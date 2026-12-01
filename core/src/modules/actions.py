@@ -217,7 +217,8 @@ def send_reply(rowid, user_id, body, subject=None, attach=None, to_addr=None, cc
         # príznak textu sa zisťuje pred odoslaním (porovnanie v pamäti), zapisuje po ňom; návrhy mailu sa uzatvárajú až nižšie
         p_text, p_navrh = vysledky_zapis.z_navrhu(navrh) if navrh else vysledky_zapis.text_odpovede(conn, user_id, r["id"], body, actor)
         mid = smtp_client.send_mail(acc, recipient, subj, body,
-                                    attachments=files or None, in_reply_to=r["id"], cc=cc)   # cc: 2026-09-23 pravidlo recenzie
+                                    attachments=files or None, in_reply_to=r["id"], cc=cc,   # cc: 2026-09-23 pravidlo recenzie
+                                    **({"auto": True} if actor in AUTO_AKTERI else {}))   # A11 (1. 12. 2026): odpoveď režimu Auto nesie Auto-Submitted
         _sent_po_odoslani(acc)
         vysledky_zapis.odoslanie(conn, user_id, actor, "email", vysledky_zapis.ODPOVED, p_text, rowid, navrh=p_navrh, hlas=hlas)
         conn.execute("UPDATE emails SET unread=0 WHERE rowid=? AND user_id=?", (rowid, user_id))
@@ -246,6 +247,7 @@ def send_reply(rowid, user_id, body, subject=None, attach=None, to_addr=None, cc
 
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+AUTO_AKTERI = ("claude-auto", "sluzba-auto", "automation")   # A11 (1. 12. 2026): aktéri, ktorých odpoveď nesie Auto-Submitted – režim Auto (= case_auto.ACTORS; tu doslova, case_auto tento modul načíta) a automat recenzií (reviews._send)
 
 
 # ── v7 D1: Navrhnuté odpovede (reply_drafts) — AI pripraví, odošle VÝHRADNE user klikom ──

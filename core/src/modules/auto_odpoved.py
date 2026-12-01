@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 
 from src.store import db
 from src.ai import engine, jazyk_vystupov, prescan, sanitize
-from src.modules import audit, case_auto, komunikacia, vysledky_ai
+from src.modules import audit, automaty, case_auto, komunikacia, vysledky_ai
 from src.modules import spravca
 from src.i18n import Txi, Tx_, jazyk_instalacie, ZDROJOVY
 
@@ -314,6 +314,12 @@ def navrh(conn, user_id, case_id=None, cakat=None, **_):
     os_ = casova_os(conn, uid, cid)
     posl = max([i for i, x in enumerate(os_) if x["smer"] == "out"], default=-1)
     nove = [x for x in os_[posl + 1:] if x["smer"] == "in"][-NOVE_MAX:]
+    # A11 (1. 12. 2026): e-mail od automatu (Auto-Submitted, Precedence – src/modules/automaty.py) nie je správa osoby, na ktorú sa odpovedá
+    od_automatu = automaty.z_mailov(conn, uid, [x["mail"]["id"] for x in nove if x.get("mail") is not None])
+    if od_automatu:
+        nove = [x for x in nove if x.get("mail") is None or x["mail"]["id"] not in od_automatu]
+        if not nove:
+            return {**zaklad, "typ": "ticho", "dovod": Txi("nová správa je od automatu (hlavička Auto-Submitted alebo Precedence) — bez odpovede")}
     kn = karta.get("kontext_n")   # krok 6: dĺžka kontextu osoby (počet výmen); bez hodnoty dnešných HISTORIA_N
     hist = [x for x in os_ if not any(x is n for n in nove)][-2 * (kn if isinstance(kn, int) and 1 <= kn <= 50 else HISTORIA_N):]
     if not nove:

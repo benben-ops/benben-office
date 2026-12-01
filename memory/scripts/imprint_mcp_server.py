@@ -212,13 +212,20 @@ def migrate_db():
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='imprints_v3'"
         ).fetchone()
         if not _v3_exists:
-            try:
-                from migrate_v3 import SCHEMA_V3
-                for _stmt in SCHEMA_V3:
-                    c.execute(_stmt)
-                conn.commit()
-            except ImportError:
-                pass  # migrate_v3.py chýba — dotknuté migrácie zlyhajú explicitne
+            # Oprava 1. 12. 2026: „from migrate_v3 import“ zlyhal vždy, keď priečinok scripts/ nebol v sys.path (modul načítaný
+            # cestou, python3 -I) a chyba sa potichu prešla – migrácia v6 potom skončila „no such table: main.imprints_v3“.
+            # migrate_v3.py sa preto načíta podľa umiestnenia tohto súboru; keď chýba, chyba ho pomenuje hneď tu.
+            import importlib.util
+            _mv3 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "migrate_v3.py")
+            if not os.path.isfile(_mv3):
+                conn.close()
+                raise FileNotFoundError(f"chýba {_mv3} – schéma imprints_v3 sa nedá založiť")
+            _spec = importlib.util.spec_from_file_location("migrate_v3", _mv3)
+            _mod = importlib.util.module_from_spec(_spec)
+            _spec.loader.exec_module(_mod)
+            for _stmt in _mod.SCHEMA_V3:
+                c.execute(_stmt)
+            conn.commit()
 
     if version < 1:
         # Nové stĺpce v imprints

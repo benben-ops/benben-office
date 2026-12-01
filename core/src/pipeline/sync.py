@@ -17,6 +17,7 @@ import os
 
 from src.store import db
 from src.connectors import imap_client
+from src.modules import automaty
 from src.i18n import Tx
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -153,6 +154,7 @@ def sync_account(conn, account, settings):
             exists = conn.execute("SELECT 1 FROM emails WHERE id=? AND account_id=?",
                                   (e["id"], account["id"])).fetchone()
             db.upsert_email(conn, e)
+            automaty.oznac(conn, e)   # A11 (1. 12. 2026): príznak správy od automatu (emails.automat)
             if not exists:
                 new += 1
                 fresh.append(e)

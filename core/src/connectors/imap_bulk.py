@@ -26,6 +26,16 @@ def _uids(typ, data):
     return [u.decode() if isinstance(u, bytes) else str(u) for u in data[0].split()]
 
 
+def _hladaj(conn, mid):
+    """A3 (1. 12. 2026): hľadanie podľa Message-ID rovnako bezpečne ako imap_client.find_uid_by_message_id – hodnota je hlavička od
+    odosielateľa a imaplib argumenty do úvodzoviek neobaľuje. Hodnota s úvodzovkou, spätnou lomkou alebo riadiacim znakom (aj prázdna)
+    sa na server neposiela (→ prázdny zoznam = správa sa nenašla), ostatné ide ako jeden reťazec v úvodzovkách."""
+    mid = str(mid or "")
+    if not mid or imap_client._MID_ZAKAZANE_RE.search(mid):
+        return []
+    return _uids(*conn.uid("SEARCH", None, "HEADER", "Message-ID", '"%s"' % mid))
+
+
 def bulk_by_message_id(account, items, source, op, folder="INBOX"):
     """items = [(key, message_id)], source ∈ archived|trash, op ∈ restore|purge.
     → (applied: {key: nový INBOX uid | None}, failed: {key: chyba}). Jedno spojenie na účet.
@@ -45,7 +55,7 @@ def bulk_by_message_id(account, items, source, op, folder="INBOX"):
         applied, failed = {}, {}
         for key, mid in items:
             try:
-                uids = _uids(*conn.uid("SEARCH", None, "HEADER", "Message-ID", str(mid)))
+                uids = _hladaj(conn, mid)
                 if not uids:
                     failed[key] = Tx("permanent: správa sa v priečinku nenašla (už presunutá alebo vymazaná)")
                     continue
@@ -72,7 +82,7 @@ def bulk_by_message_id(account, items, source, op, folder="INBOX"):
                 if key not in applied:
                     continue
                 try:
-                    u = _uids(*conn.uid("SEARCH", None, "HEADER", "Message-ID", str(mid)))
+                    u = _hladaj(conn, mid)
                     applied[key] = int(u[-1]) if u else None
                 except (imaplib.IMAP4.error, OSError, ValueError):
                     applied[key] = None

@@ -57,13 +57,23 @@ async function asstDeleteThread(){
   await fetch('/api/chat/delete_thread',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({thread_id:state.asstThread})}).catch(()=>null);
   toast(Tx('🗑 Konverzácia zavretá')); asstNewThread();
 }
+/* A2 (1. 12. 2026): pod tlačidlom návrhu sú vypísané SKUTOČNÉ údaje akcie (argumenty, s ktorými sa vykoná) – popis tlačidla skladá služba,
+   ale čo presne navrhol model (adresát, text, prílohy), musí človek vidieť pred potvrdením. Názvy údajov sú technické kľúče akcie. */
+function asstArgsHTML(args){
+  const riadky = Object.keys(args||{}).map(k=>{
+    const v = args[k]; let t = (v!==null && typeof v==='object') ? JSON.stringify(v) : String(v);
+    if(t.length>300) t = t.slice(0,300)+'…';
+    return `<div><b>${esc(k)}:</b> ${esc(t)}</div>`;
+  });
+  return riadky.length ? `<div class="asst-args" style="font-size:11px;color:var(--ink-3);margin:0 0 4px 8px;white-space:pre-wrap;overflow-wrap:anywhere">${riadky.join('')}</div>` : '';
+}
 function asstProposalsHTML(actions){
   if(!actions || !actions.length) return '';
   return `<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">`
     + `<div style="font-size:12px;color:var(--ink-3)">${Tx('Navrhované akcie (vykonajú sa až po potvrdení):')}</div>`
     + actions.map(a=>{
         const rid = a.args && a.args.rowid ? ' (#'+esc(String(a.args.rowid))+')' : '';
-        return `<button class="btn ${a.destructive?'btn-approve':'btn-ghost'} btn-sm" data-confirm="${esc(a.token)}" data-destr="${a.destructive?1:0}" data-akcia="${esc(a.name||'')}" data-label="${esc(a.label)}">${a.destructive?'⚠️ ':'✓ '}${esc(a.label)}${rid}</button>`;
+        return `<button class="btn ${a.destructive?'btn-approve':'btn-ghost'} btn-sm" data-confirm="${esc(a.token)}" data-destr="${a.destructive?1:0}" data-akcia="${esc(a.name||'')}" data-label="${esc(a.label)}">${a.destructive?'⚠️ ':'✓ '}${esc(a.label)}${rid}</button>${asstArgsHTML(a.args)}`;
       }).join('')
     + `</div>`;
 }

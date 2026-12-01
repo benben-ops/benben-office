@@ -45,6 +45,7 @@
   "tabuľka auto_navrhy chýba — vznikne pri štarte služby (reštart služby)": "the auto_navrhy table is missing — it is created when the service starts (restart the service)",
   "prípad nemá osobu (karta osoby) — bez AI odpovede": "the case has no person (person card) — no AI reply",
   "osoba má vypnuté odoslanie (karta osoby alebo profil) — neodpovedať, upozorniť {spravcu}": "sending is turned off for the person (person card or profile) — do not reply, alert {spravcu}",
+  "nová správa je od automatu (hlavička Auto-Submitted alebo Precedence) — bez odpovede": "the new email was sent automatically (Auto-Submitted or Precedence header) — no reply",
   "žiadna nová správa od osoby od poslednej odpovede": "no new message from the person since the last reply",
   "Telegram kanál prípadu je v režime local (odpovedá most)": "the case’s Telegram channel is in local mode (the bridge replies)",
   "návrh ešte nie je pripravený — služba ho píše po signáli; zopakuj o 30 s": "the draft is not ready yet — the service writes it after the signal; repeat in 30 s",

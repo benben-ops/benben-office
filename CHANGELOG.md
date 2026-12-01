@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.19.2 - 2026-12-01
+Second security release after the audit of version 0.19.0 - core, installation, memory and Controller. Update is recommended.
+- Synchronisation - the import accepts only columns that the table really has; the path of the synchronisation can be set and
+  checked only by the administrator, and the check no longer returns the address of the remote repository.
+- Assistant - every proposal shows its recipient and the real data of the action under the button; results of reading tools enter
+  the prompt in a marked block, so a received message cannot pass as an instruction.
+- Mail - bulk actions search by Message-ID with the same safe rule as single actions. The text of a message is cut to 500 000
+  characters before processing and five slow patterns were replaced by linear processing (the worst message took over a minute,
+  now well under a second).
+- API keys - sending a message with an API key goes through the communication safeguard like every other sending.
+- Sign-in - a locked account is no longer kept locked by attempts from addresses that did not fail before; the e-mail field is cut
+  to 254 characters; a negative length of the request body is refused; a connection has a time limit of 30 seconds.
+- Settings - internal keys (password reset, invitation, calendar token) cannot be written through the settings by anybody.
+- Cases - a follower of a case can be added only by the owner of the case or by the administrator.
+- Communication safeguard - changing a role, adding addresses of a party of a case and handing a Telegram conversation over can be
+  confirmed only by a person with a verified origin; a refused confirmation is written to the audit log.
+- Automatic answers carry the header `Auto-Submitted` and a message from another automaton does not enter the Auto mode; Telegram
+  commands are accepted only from the private conversation; the calendar feed escapes the CR character.
+- Attachments - an SVG attachment is no longer offered as an image preview. The key of Google Gemini is sent in a header, not in
+  the address of the request.
+- Database - two columns are added at the first start (`case_followers.owner_user_id`, `emails.automat`).
+- Update - `install/update.sh` first copies the database of the core, the settings and the database of the memory to
+  `core/data/backups/update/` (the newest 5 copies are kept, each with a file `RESTORE.txt` that holds the commands to put it back),
+  and it moves the folder only to the newest release tag `vX.Y.Z`, never to the last commit of a branch. The signature of the tag
+  is not verified yet. When a step after the download or the verification fails, the script prints the exact commands that return
+  the previous version and the backup; nothing is returned automatically. `--no-pull` works as before.
+- Web server - the file written by `install/sys01-system.sh` turns the administration interface of Caddy off (`admin off`), and the
+  script restarts Caddy instead of reloading it. A file written by an older version of the script is rewritten after a backup at the
+  next run with `--apply`.
+- Removal - `install/uninstall.sh --purge` deletes also the stored passwords of the mailboxes and keys (`core/config/secrets`) and
+  the list of mailboxes, and reminds you to cancel the passwords at the mail provider.
+- Controller - the template of permissions denies more ways of running code given on the command line (isolated and full-path
+  forms of `python3 -c`, `perl`, `xargs`, `find -exec`, `tmux run-shell`, `git --output`, `systemctl -H`) and editing of everything
+  that runs without asking (`install/`, the scripts and hooks of the Controller, the scripts and code of the core, the memory,
+  `.git`); the rules for `systemctl` and `update.sh` are exact forms without free arguments. Existing installations of the
+  Controller keep their own settings; compare them with the template.
+- Controller - `skripty/tg_ask.py` reads the text of a question from a file (`@file`) only when the file lies in the Controller
+  folder (without `config/` and `.claude/`), in the temporary folder of the system, or in a folder listed in the new setting
+  `tg_ask_dirs` of `controller/config/centrala.json`.
+- Installation - `install/20-core.sh` narrows `core/config` and `core/logs` to mode 700 and `install/90-verify.sh` checks it and
+  names files of the Controller and notes of the installation that other accounts can read. `.gitignore` covers the files written
+  by the installation and by the Controller.
+- Memory - four scripts of the original installation that the product never ran are no longer part of it (one of them would commit
+  the content of the memory into the repository). The web console of the memory refuses requests whose `Host` header does not name
+  it and escapes the text of an error. Creating the memory over an empty database no longer depends on the folder the server was
+  started from.
+- Documentation - new file `SECURITY.md` (how to report a vulnerability, what the product assumes) and the section "What leaves
+  your computer" in `README.md` and `INSTALL.md`: the AI provider receives the content of the mail the AI works with; voice messages
+  and attachments from Telegram go to Google Gemini when that is turned on.
+Not verified: the web server with `admin off` on a live machine (certificate renewal, restart); the update with the download step
+on a real installation; the behaviour of the new permission rules in the program Claude.
+
 ## 0.19.1 - 2026-11-30
 Security release after a full audit of version 0.19.0. Update is recommended for every installation.
 - Attachments - only PNG, JPEG, GIF and WebP images open in the browser window; every other type (SVG and HTML included) is offered

@@ -14,11 +14,13 @@ from email.utils import formatdate, make_msgid
 from src.connectors.imap_client import load_secret
 
 
-def send_mail(account, to_addr, subject, body, attachments=None, in_reply_to=None, references=None, cc=None):
+def send_mail(account, to_addr, subject, body, attachments=None, in_reply_to=None, references=None, cc=None, auto=False):
     """Generický odosielač z účtu. Podporuje prílohy (forward) a ľubovoľného príjemcu.
     Vracia Message-ID odoslanej správy. NIKDY sa nevolá bez explicitného user potvrdenia.
 
     attachments = zoznam dictov {"path": absolútna cesta, "filename": meno, "mime_type": "application/pdf"}.
+    auto = True (A11, 1. 12. 2026): odpoveď píše automat (režim Auto) → hlavička `Auto-Submitted: auto-replied` (RFC 3834), aby na ňu
+    cudzie automaty neodpovedali a dva automaty si nepísali dokola.
     """
     _, pw = load_secret(account["secret_ref"])
 
@@ -31,6 +33,8 @@ def send_mail(account, to_addr, subject, body, attachments=None, in_reply_to=Non
     msg["Date"] = formatdate(localtime=True)
     mid = make_msgid()
     msg["Message-ID"] = mid
+    if auto:
+        msg["Auto-Submitted"] = "auto-replied"
     if in_reply_to:
         msg["In-Reply-To"] = in_reply_to
         msg["References"] = references or in_reply_to

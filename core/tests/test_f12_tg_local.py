@@ -72,7 +72,7 @@ class T12TgLocal(unittest.TestCase):
         for n in ("tg_record_sent", "case_tg_mode_set"):
             self.assertIn(n, orch.ALLOWED_ACTIONS)
         r = v6.run_action(self.conn, U, "case_tg_mode_set", {"case_id": CID, "mode": "local"}, actor="mcp")
-        self.assertTrue(r["ok"]); c = orch.confirm_action(U, r["proposal"]["token"], actor="mcp"); self.assertTrue(c.get("ok"), c)
+        self.assertTrue(r["ok"]); c = helpers.potvrd_ako_clovek(U, r["proposal"]["token"], actor="mcp"); self.assertTrue(c.get("ok"), c)   # A9 (1. 12. 2026): odovzdanie rozhovoru mostu (local) potvrdí len človek
         self.assertEqual(messages_tg.get_tg_mode(self.conn, U, CID), "local")
         r = v6.run_action(self.conn, U, "tg_record_sent", {"chat_id": CHAT, "message_id": 7, "text": "cez akciu", "label": "Darko"}, actor="tg-most")
         self.assertTrue(r["ok"]); c = orch.confirm_action(U, r["proposal"]["token"], actor="tg-most"); self.assertTrue(c.get("ok"), c)

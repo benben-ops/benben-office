@@ -24,6 +24,7 @@ OCAKAVANE = {
     "osoba_set", "osoba_nova", "osoba_opravnenie_set", "osoba_kanal_add", "osoba_kanal_del", "osoba_nastroj_set", "osoba_priloha_set", "osoba_sablona_pouzi",
     "skupina_set", "skupina_priloha_set", "skupina_clen_add", "skupina_clen_del",
     "tg_kanal_set", "comm_povod_rezim_set", "comm_system_rezim_set",
+    "set_role", "case_party_set", "case_tg_mode_set",   # A9 (vlna 2, 1. 12. 2026) – výnimky bežnej práce centrály: tests/test_bezp_vlna2_poistka.py
 }
 VYNIMKY = {"osoba_hlas_skuska"}   # skúška hlasu hranice poistky nemení (odoslanie posudzuje poistka sama, pravidlo „len z obrazovky“ má vlastné)
 
@@ -124,10 +125,13 @@ class ListokPoistky(Zaklad):
         """Kontrola je jedna a stojí pred vykonaním: pre každú označenú akciu sa bez človeka nespustí ani jej vlastná obsluha."""
         import json
         from datetime import datetime, timezone
+        # A9 (vlna 2, 1. 12. 2026): dve akcie majú podobu, ktorá hranice nemení a ostáva centrále (účastník bez adries, režim service) –
+        # tu sa skúša podoba, ktorá hranice mení
+        args_hranic = {"case_party_set": {"addresses": "niekto@cudzia-domena.test"}, "case_tg_mode_set": {"mode": "local"}}
         for i, meno in enumerate(sorted(OCAKAVANE)):
             token = f"skuska-{i}"
             self.conn.execute("INSERT INTO chat_proposals(token, user_id, name, args, ts, actor) VALUES (?,?,?,?,?,?)",
-                              (token, U, meno, json.dumps({}), datetime.now(timezone.utc).isoformat(), "claude"))
+                              (token, U, meno, json.dumps(args_hranic.get(meno, {})), datetime.now(timezone.utc).isoformat(), "claude"))
             self.conn.commit()
             r = orch.confirm_action(U, token, actor="claude")
             self.assertFalse(r["ok"], meno)

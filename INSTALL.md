@@ -3,7 +3,7 @@
 > **Status (2026-11-24).** The installation described here was run from start to end on a clean machine (Ubuntu 24.04 in a
 > container), always with access "this machine only": version 0.18.0 on 2026-11-20, version 0.18.3 on 2026-11-22 (Slovak) and
 > version 0.18.6 on 2026-11-24 (English, `language = en`). Not tested yet: turning the Controller on with the real program Claude
-> and Telegram, and public access (web server, certificate). The repository is not published yet. Steps marked **(planned)** have no script yet; steps marked
+> and Telegram, and public access (web server, certificate). Steps marked **(planned)** have no script yet; steps marked
 > **(tested on a clean machine)** ran in that installation; steps marked **(tested in a sandbox)** ran only in a scratch folder.
 > What was not tested is listed in the table at the end.
 
@@ -12,6 +12,11 @@ BenBen Office is installed in two parts:
 1. **You** install Claude Code on the machine and sign in (Part 1, about 10 minutes).
 2. **Claude Code** reads this file, first identifies and analyses the machine and the system it runs on, tells you whether the
    machine is supported, and then performs the whole installation with you, adapted to that machine (Part 2).
+
+**What leaves your computer.** Before you start, read the section "What leaves your computer" in [README.md](README.md): the AI
+provider receives the content of your mail (the AI engine and the Controller send the text they work with to the provider of the
+program Claude), and voice messages and attachments from Telegram go to the service Google Gemini when the administrator turns that
+on (off by default). Claude Code tells the user the same at the start of the questionnaire (step C2).
 
 You do not need to copy commands from anywhere else. If a website, a forum or a chat tells you to run something that is not in this
 repository, do not run it.
@@ -112,6 +117,10 @@ The profile and the scan print in the language of the installation, which is not
 words, the files and what you may and must not do with them. The files in `machine/` contain the name of the machine - never copy them anywhere.
 
 ### C2 — Questionnaire (one question at a time)
+Before the first question tell the user what leaves the computer (section "What leaves your computer" in `README.md`): the AI
+provider receives the content of the mail the AI works with, and voice messages and attachments from Telegram go to Google Gemini
+only when the administrator turns that on.
+
 Ask and record in `install/answers.json` (no secrets). The file carries the name and the address of the administrator, so
 create it readable by this account only before you write into it:
 `touch install/answers.json && chmod 600 install/answers.json` (`install/25-settings.sh` narrows a more open file to mode
@@ -377,8 +386,9 @@ Public access, in this order:
    only. The port of the service itself is not opened - it stays reachable from this machine only. Then the user runs the
    printed command with `sudo`. **(not tested)** What it does:
    - installs the web server Caddy from the packages of the system (`apt-get install -y caddy`) if it is missing;
-   - writes `/etc/caddy/Caddyfile` - the public name and one line `reverse_proxy 127.0.0.1:<port>` - after a backup of the
-     existing file, has Caddy validate it (a file Caddy does not accept is put back), and enables and reloads the service
+   - writes `/etc/caddy/Caddyfile` - the administration interface of Caddy turned off (`admin off`), the public name and one
+     line `reverse_proxy 127.0.0.1:<port>` - after a backup of the existing file, has Caddy validate it (a file Caddy does not
+     accept is put back), and enables and restarts the service (without the administration interface a reload does not work)
      `caddy`. Caddy obtains the certificate and renews it by itself; nothing else is set up for it;
    - **never overwrites a configuration it did not write**: the file is written only when it is missing, is the untouched
      sample file of the package, or carries the first line of this script. A file that already sends the name to the port of
@@ -406,9 +416,12 @@ you could not check as "not verified", never leave it out.
 
 ### C13 — Hand-over
 Summarise: what machine this is and which steps were adapted to it (from `machine/PROFIL.md`), what was installed, where data and
-configuration live, how to back them up, how to update (`install/update.sh`
-**(tested on a clean machine without the download step: to the same version, and from version 0.18.6 to 0.18.7 in English on 2026-11-25)**; it also writes and turns on daily routines added by a new version), how to remove (`install/uninstall.sh` **(tested on a clean machine)** — the core service and the timers are removed only when they work in this installation folder, a unit of another folder is kept and named; data is kept unless the user runs it with `--purge`
-and confirms by typing the word; then the data, the settings with their backups, the questionnaire answers, the installation log, the Controller files of the installation (`controller/CLAUDE.md` with its backups, `controller/.claude`, `controller/logs`, `controller/handoffs`) and the compiled Python files (`__pycache__`) are deleted; the Controller service of this installation is stopped and removed in both cases **(this part tested in a scratch folder only)**), and what is
+configuration live, how to back them up, how to update (`install/update.sh` - it first copies the databases and the settings to
+`core/data/backups/update/` (the newest 5 copies are kept, each with the commands that put it back), then moves the folder to the
+newest release tag `vX.Y.Z` of the repository, never to the last commit of a branch; the tag is not signed, so the update trusts the
+repository the folder was cloned from; when a step fails, the script prints the commands that return the previous version
+**(tested on a clean machine without the download step: to the same version, and from version 0.18.6 to 0.18.7 in English on 2026-11-25 - with the script as it was before 0.19.2; the backup, the move to a release tag and the printed way back were tested in a scratch folder only)**; it also writes and turns on daily routines added by a new version), how to remove (`install/uninstall.sh` **(tested on a clean machine)** — the core service and the timers are removed only when they work in this installation folder, a unit of another folder is kept and named; data is kept unless the user runs it with `--purge`
+and confirms by typing the word; then the data, the stored passwords of the mailboxes and keys (`core/config/secrets`), the list of mailboxes, the settings with their backups, the questionnaire answers, the installation log, the Controller files of the installation (`controller/CLAUDE.md` with its backups, `controller/.claude`, `controller/logs`, `controller/handoffs`) and the compiled Python files (`__pycache__`) are deleted; the Controller service of this installation is stopped and removed in both cases **(this part tested in a scratch folder only)**), and what is
 still open. Save the summary to `install/INSTALL-LOG.md`.
 
 ---
@@ -423,7 +436,7 @@ still open. Save the summary to `install/INSTALL-LOG.md`.
 | Script `sys01-system` (lingering, missing programs, web server Caddy with the certificate, firewall - the only script for the system administrator) | written; the check mode tested on a clean machine (Ubuntu 24.04 in a container, 2026-11-22, under the account of the office, both ways of access, wrong answers, nothing written). The run with `--apply` was made once, for access "this machine only" (the missing program installed, second run changed nothing, the check then ends with code 0). **Not tested with `--apply`:** writing the Caddy file, recognising the sample file of the Caddy package, the firewall rules and the issue of a certificate |
 | Scripts for mailboxes (C8), Telegram of the service (C9), registering the memory in Claude Code and its check with one write and one read (C10), access from the local network | planned |
 | Installation on a clean machine | done three times, Ubuntu 24.04 in a container, access "this machine only": version 0.18.0 (2026-11-20), version 0.18.3 (2026-11-22, Slovak) and version 0.18.6 (2026-11-24, English: the same steps as in Slovak, plus preparing the Controller from the card without the program Claude, and adding and removing a module by ADDING-A-MODULE.md; the language stayed English after the update and the second run). In the 0.18.3 one: steps C1-C3 (the system script in check mode), C5 (settings of the controller scripts only), C6, C7, C9 (state read only), C10 (without registration), C12, sign-in of the administrator and the modules through the interface of the service, then update to the same version without the download step, a second run of all scripts (no setting changed) and removal with `--purge`. On 2026-11-25 the English 0.18.6 one was updated to 0.18.7 without the download step (the service, the data and the settings kept, the language stayed English) and a new English 0.18.7 was installed into a second folder of the same account - its service and timers only with a stand-in home folder, because one account holds one installation |
-| Not tested in those installations | a machine without lingering; the run of `sys01-system.sh --apply` for public access (web server, certificate, firewall); the screens in a browser; mailboxes (C8); communication and Telegram (C9); turning the controller on (C5); the AI engine with the real program Claude and its sign-in; the web server and the certificate for public access (C11); registering the memory in Claude Code (C10); access from the network (C11); update with the download step (`git pull`); update from a version older than 0.18.6 (the update from 0.18.6 to 0.18.7 was tested on 2026-11-25, see the row above); the timers at their own time and after a restart of the machine |
+| Not tested in those installations | a machine without lingering; the run of `sys01-system.sh --apply` for public access (web server, certificate, firewall); the screens in a browser; mailboxes (C8); communication and Telegram (C9); turning the controller on (C5); the AI engine with the real program Claude and its sign-in; the web server and the certificate for public access (C11); registering the memory in Claude Code (C10); access from the network (C11); update with the download step (move to the newest release tag); update from a version older than 0.18.6 (the update from 0.18.6 to 0.18.7 was tested on 2026-11-25, see the row above); the timers at their own time and after a restart of the machine |
 | Supported systems other than Ubuntu 24.04 | other Linux and WSL: not tested (the analysis says so and waits for the user); Windows and macOS: not supported |
 | Machine analysis `install/01-analyze.sh` on a virtual machine, in a container, in WSL, on a processor other than 64-bit Intel/AMD | not tested on a real machine of that kind |
 | Controllers other than Claude Code | not supported |

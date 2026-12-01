@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 20-core.sh - step C6 of INSTALL.md: prepare the core (Email-Cal-Tasks) without root. Safe to run again.
 # Usage: install/20-core.sh [--port N] [--admin-name NAME --admin-email EMAIL] [--language sk|en] [--check-start]
-#   creates core/data (mode 700), core/config/settings.json from the example (never overwrites), the database,
+#   creates core/data and core/logs (mode 700), narrows core/config to mode 700, core/config/settings.json from the example (never overwrites), the database,
 #   config/local-defaults.json with the administrator's name and e-mail from the questionnaire (step C2; never overwrites),
 #   with --language en also the language of the installation (ui.language = en) in that new file - BEFORE the database is
 #   created, so that its first filling (communication profiles, mail rules, the register of automations) is in English;
@@ -21,7 +21,9 @@ while [ $# -gt 0 ]; do case "$1" in --port) PORT="$2"; shift 2 ;; --check-start)
 case "$ILANG" in ""|sk|en) ;; *) echo "unknown language: $ILANG (expected sk or en) - nothing done"; exit 2 ;; esac
 [ -d "$CORE/src" ] || { echo "core/src not found next to install/"; exit 2; }
 cd "$CORE"
-mkdir -p data logs && chmod 700 data
+mkdir -p data logs && chmod 700 data logs
+# the folders come from git with the rights of the clone (group may write): nobody but this account may replace a file in them
+chmod go-w . && chmod 700 config
 python3 - "$PORT" <<'PY'
 import json, os, shlex, shutil, sys, time
 MODEL = "sonnet"   # HARDCODED default of the product: name of the model family (the program picks its current version)

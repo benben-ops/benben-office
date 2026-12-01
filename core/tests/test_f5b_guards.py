@@ -193,7 +193,8 @@ class T5bLockout(unittest.TestCase):
         self.assertEqual(self._fail(4), 0)
         self.assertTrue(guards.login_allowed("192.0.2.9", em))
         self.assertEqual(guards.login_failed("192.0.2.9", em), 30, "5. zlyhanie → 30 s")
-        self.assertFalse(guards.login_allowed("192.0.2.1", em))
+        self.assertFalse(guards.login_allowed("192.0.2.9", em))   # A6 (1. 12. 2026): zámok platí pre adresy, ktoré na účte zlyhali (predtým pre každú adresu)
+        self.assertFalse(guards.login_allowed("10.0.%d.%d" % (0, 1), em))   # adresa z _fail(); zložená, aby ju výroba produktu neprepísala inak než v _fail
         locked, remaining = guards.lockout_state(em)
         self.assertTrue(locked); self.assertTrue(0 < remaining <= 31)
         self.t[0] += 31
@@ -311,8 +312,9 @@ class T62Scope(unittest.TestCase):
                                                   {"auto.fetch_interval_min": "5", "triage.cap_per_run": "1",
                                                    "sync.window_days": "9", "auth.idle_hours": "1",
                                                    "sync.core_path": "/x", "cases.auto_analyze": "1"})
-        self.assertEqual(set(skipped), {"auto.fetch_interval_min", "triage.cap_per_run", "sync.window_days", "auth.idle_hours"})
-        self.assertEqual(set(allowed), {"sync.core_path", "cases.auto_analyze"})
+        self.assertEqual(set(skipped), {"auto.fetch_interval_min", "triage.cap_per_run", "sync.window_days", "auth.idle_hours",
+                                        "sync.core_path"})   # A1 (1. 12. 2026): cesta synchronizácie patrí medzi kľúče správcu
+        self.assertEqual(set(allowed), {"cases.auto_analyze"})
         self.assertEqual(guards.filter_settings({"id": 1, "role": "admin"}, {"auto.x": "1"}), ({"auto.x": "1"}, []))
 
 
@@ -497,7 +499,7 @@ class T5bServer(unittest.TestCase):
                                        {"X-Forwarded-For": f"10.9.9.{i + 1}"})
             self.assertEqual((code, body["error"]), (401, guards.GENERIC_LOGIN_ERROR))
         code, body, _ = self._http("/api/auth/login", {"email": USER[0], "password": USER[1]},
-                                   {"X-Forwarded-For": "192.0.2.99"})
+                                   {"X-Forwarded-For": "192.0.2.1"})   # A6 (1. 12. 2026): adresa, ktorá na účte zlyhala (predtým ľubovoľná adresa)
         self.assertEqual((code, body["error"]), (429, guards.THROTTLE_ERROR), "aj správne heslo počas lockoutu → 429")
         c = self._conn()
         try:

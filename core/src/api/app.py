@@ -57,6 +57,8 @@ def reset_link(token):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30   # A6 (1. 12. 2026): časový limit čítania a zápisu na spojení (s) – nedokončená požiadavka nedrží vlákno neobmedzene
+
     def handle_one_request(self):
         """Overený pôvod aktéra (23. 11. 2026): každá požiadavka začína aj končí BEZ značky pôvodu – vlákno spojenia môže obslúžiť
         viac požiadaviek po sebe a značka z jednej nesmie platiť v ďalšej. Nastaví ju až `_auth_user` po overení relácie."""
@@ -381,7 +383,7 @@ class Handler(BaseHTTPRequestHandler):
         routes_i18n.nastav(self)
         path = self.path.split("?", 1)[0]
         length = int(self.headers.get("Content-Length", 0) or 0)
-        if length > MAX_BODY:
+        if length < 0 or length > MAX_BODY:   # A6 (1. 12. 2026): záporná dĺžka by čítala telo do konca spojenia (bez stropu, pred prihlásením)
             return self._send(json.dumps({"error": "payload too large"}), "application/json", code=413)
         raw = self.rfile.read(length) if length else b"{}"
         try:
@@ -460,7 +462,7 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
             return self._send(json.dumps(res, ensure_ascii=False), "application/json", code=200 if res.get("ok") else 400)
         if path == "/api/auth/login":
-            ip, email = self._client_ip(), (payload.get("email") or "").strip().lower()
+            ip, email = self._client_ip(), str(payload.get("email") or "").strip().lower()[:254]   # A6: e-mail je kľúč v pamäti aj cieľ v denníku → najviac 254 znakov
             if not guards.login_allowed(ip, email):   # V6 F5b: okno 5/5 min per IP+e-mail + lockout per účet
                 return self._send(json.dumps({"ok": False, "error": Tx(guards.THROTTLE_ERROR)}, ensure_ascii=False),
                                   "application/json", code=429)
@@ -620,8 +622,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
         if path == "/api/validate_core":
             from src.modules import sync as sync_mod
+            user = self._auth_user()
+            if payload.get("core_path") and not guards.is_admin(user):   # A1 (1. 12. 2026): ľubovoľnú cestu na serveri smie skúšať len správca
+                return self._send(json.dumps({"valid": False, "error": Tx("len admin")}, ensure_ascii=False), "application/json; charset=utf-8", code=403)
             conn = db.get_conn()
-            cp = payload.get("core_path") or db.get_settings(conn).get("sync.core_path", "")
+            cp = payload.get("core_path") or db.get_settings(conn, user["id"]).get("sync.core_path", "")
             conn.close()
             return self._send(json.dumps(sync_mod.validate_core(cp), ensure_ascii=False),
                               "application/json; charset=utf-8")

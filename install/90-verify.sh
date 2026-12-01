@@ -8,6 +8,9 @@ row() { printf '%-34s %s\n' "$1" "$2"; [ "$3" = ok ] || bad=1; }
 mode() { stat -c '%a' "$1" 2>/dev/null; }
 [ -f "$R/core/config/settings.json" ] && row "core settings" "present" ok || row "core settings" "MISSING (run 20-core.sh)" bad
 [ "$(mode "$R/core/data")" = 700 ] && row "core data folder" "mode 700" ok || row "core data folder" "wrong mode or missing" bad
+# the folders of the settings and of the logs come from git with the rights of the clone; 20-core.sh narrows them (0.19.2)
+[ "$(mode "$R/core/config")" = 700 ] && row "core settings folder" "mode 700" ok || row "core settings folder" "wrong mode or missing (run 20-core.sh)" bad
+[ "$(mode "$R/core/logs")" = 700 ] && row "core logs folder" "mode 700" ok || row "core logs folder" "wrong mode or missing (run 20-core.sh)" bad
 [ -f "$R/core/data/emailtasks.db" ] && row "core database" "present" ok || row "core database" "MISSING" bad
 if systemctl --user is-active --quiet benben-office-core.service 2>/dev/null; then
   # the service already holds the port: a second start could not come up, so the running service itself is asked
@@ -22,6 +25,11 @@ others="$(find "$R/core/config/settings.json" "$R/core/data" "$R/memory/config/i
   -not -path '*/charaktery/*' 2>/dev/null | wc -l)"   # settings, databases and identity only; shipped profile texts are not secret
 [ "$others" = 0 ] && row "files readable by other users" "none" ok || row "files readable by other users" "$others file(s)" bad
 note() { printf '%-34s %s\n' "$1" "$2"; }   # information only - does not fail the verification
+# files of the Controller and notes of the installation (names, permissions, work records): information only, because the
+# scripts of this folder do not write them all; the command narrows them
+open_files="$(find "$R/controller/.claude" "$R/controller/logs" "$R/controller/handoffs" "$R/controller/CLAUDE.md" "$HERE/answers.json" "$HERE/INSTALL-LOG.md" \
+  -perm /o+r -type f 2>/dev/null | wc -l)"
+[ "$open_files" = 0 ] || note "controller files, installation notes" "$open_files file(s) READABLE BY OTHER ACCOUNTS of this machine - narrow them: chmod -R go-rwx controller/.claude controller/logs controller/handoffs controller/CLAUDE.md install/answers.json install/INSTALL-LOG.md"
 # Lingering is a change of the system: the one script that makes it is sys01-system.sh (step C3 of INSTALL.md). It reads
 # install/answers.json; an installation older than the questionnaire has no such file and the script would refuse to run
 # there, so only in that case the command itself is named.

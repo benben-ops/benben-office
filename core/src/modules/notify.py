@@ -380,6 +380,9 @@ def notify_case(user_id, case_id, info, analysis=None):
         rcpts = notify_matrix.recipients(conn, event, level, per_role,
                                          user_ids=cases_v6.notify_user_ids(conn, case_id, user_id))   # F3: owner + followers
         auto = case_auto.is_auto(conn, case_id, user_id)   # F9 (5. 10. 2026): auto prípad → prefix „🤖 Auto:" pre centrálu + vypínač
+        if auto:   # A11 (1. 12. 2026): nová pošta len od automatov → znamenie Auto nevzniká (správca dostane bežné upozornenie)
+            from src.modules import automaty
+            auto = not automaty.vsetky(conn, user_id, info.get("email_ids"))
         if auto:
             text = case_auto.signal_text(case_id, text, conn, user_id); case_auto.mark_pending(conn, case_id, user_id)   # K1: + riadok osoby
         sent = False

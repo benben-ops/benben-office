@@ -5,5 +5,7 @@
  "kviz_bot_dir": "/opt/office/quiz-bot",
  "kviz_default_json": "/opt/office/quiz-bot/quiz-example.json",
  "kviz_default_case": "example-case",
- "projekty_register": "/opt/office/office-control/config/projekty.json"
+ "projekty_register": "/opt/office/office-control/config/projekty.json",
+ "_tg_ask_dirs": "Folders outside the controller folder from which skripty/tg_ask.py may read a text given as @file (the controller folder without config/ and .claude/, and the temporary folder of the system, are always allowed). Empty list = no other folder.",
+ "tg_ask_dirs": []
 }

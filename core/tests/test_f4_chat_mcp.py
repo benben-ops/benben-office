@@ -193,9 +193,15 @@ class T5Orch(unittest.TestCase):
         go("mute_event", {"role_id": "obchodnik", "event": "quota_warn"})
         row = c.execute("SELECT channel FROM notify_rules WHERE user_id=1 AND role_id='obchodnik' AND event='quota_warn'").fetchone()
         self.assertEqual(row["channel"], "none")
-        out = go("set_role", {"user_id": U2, "role_id": "admin", "on": True})
+        def go_clovek(name, args):   # A9 (1. 12. 2026): set_role mení hranice poistky (rola správcu) → potvrdí len človek s overeným pôvodom
+            res = v6.run_action(c, U1, name, args, "mcp")
+            self.assertTrue(res["ok"], res)
+            out = helpers.potvrd_ako_clovek(U1, res["proposal"]["token"], actor="mcp")
+            self.assertTrue(out["ok"], out)
+            return out["result"]
+        out = go_clovek("set_role", {"user_id": U2, "role_id": "admin", "on": True})
         self.assertEqual(out["roles"], ["admin"]); self.assertIn("admin", roles.role_ids_for_user(c, U2))
-        out = go("set_role", {"user_id": U2, "role_id": "admin", "on": False})
+        out = go_clovek("set_role", {"user_id": U2, "role_id": "admin", "on": False})
         self.assertEqual(out["roles"], [])
         # TTL: starý návrh vyprší
         res = v6.run_action(c, U1, "set_sender_policy", {"key": "old@x.test", "verdict": "noise"}, "chat")

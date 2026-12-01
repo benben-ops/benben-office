@@ -70,7 +70,8 @@ class ZamokObnovy(unittest.TestCase):
         self.assertEqual(helpers.audit_rows(self.conn, "login_locked", "__reset__"), [])
 
     def test_05_bezne_prihlasenie_bez_zmeny_okno_aj_zamok_uctu(self):
-        """Stráž pôvodného správania: 5 zlých hesiel z adresy A zamkne účet každému (aj adrese B), doba sa zdvojnásobuje."""
+        """Stráž správania: 5 zlých hesiel z adresy A zamkne účet, doba sa zdvojnásobuje. A6 (vlna 2, 1. 12. 2026): adresa B, ktorá
+        na účte nezlyhala, smie počas zámku skúsiť raz (predtým bol zámok pre každú adresu) – podrobne tests/test_bezp_vlna2_http.py."""
         em = "Niekto@Firma.TEST"
         for i in range(guards.LOCKOUT_THRESHOLD - 1):
             self.assertTrue(guards.login_allowed(A, em))
@@ -79,8 +80,8 @@ class ZamokObnovy(unittest.TestCase):
         self.assertEqual(guards.login_failed(A, em), guards.LOCKOUT_BASE_DEFAULT)
         self.assertEqual(guards.lockout_state(em), (True, guards.LOCKOUT_BASE_DEFAULT + 1))
         self.assertFalse(guards.login_allowed(A, em))
-        self.assertFalse(guards.login_allowed(B, em), "zámok účtu platí bez ohľadu na adresu klienta")
-        self.assertFalse(guards.login_allowed(B, "niekto@firma.test"), "kľúč účtu nerozlišuje veľkosť písmen")
+        self.assertTrue(guards.login_allowed(B, em), "A6: adresa, ktorá na účte nezlyhala, smie počas zámku skúsiť raz")
+        self.assertFalse(guards.login_allowed(B, "niekto@firma.test"), "druhý pokus tej istej adresy počas zámku už nie; kľúč účtu nerozlišuje veľkosť písmen")
         self.assertEqual(len(helpers.audit_rows(self.conn, "login_locked", "niekto@firma.test")), 1)
         self.cas[0] += guards.LOCKOUT_BASE_DEFAULT + 1
         self.assertTrue(guards.login_allowed(B, em))

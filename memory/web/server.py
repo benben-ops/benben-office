@@ -6,6 +6,7 @@ Spustenie:
 Žiadne externé deps. Žiadne zmeny v existujúcich štruktúrach.
 """
 import argparse
+import html
 import json
 import re
 import sys
@@ -239,7 +240,8 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def send_500(self, msg: str):
-        body = f"<html><body style='font-family:sans-serif;padding:2rem;background:#0b1220;color:#f8fafc'><h1>500</h1><pre>{msg}</pre></body></html>"
+        # výpis chyby môže niesť text z požiadavky alebo z databázy – do stránky ide ošetrený (1. 12. 2026)
+        body = f"<html><body style='font-family:sans-serif;padding:2rem;background:#0b1220;color:#f8fafc'><h1>500</h1><pre>{html.escape(msg)}</pre></body></html>"
         self.send_html(body, 500)
 
     def parse_query(self) -> dict:
@@ -254,7 +256,17 @@ class Handler(BaseHTTPRequestHandler):
     def path_only(self) -> str:
         return urlparse(self.path).path.rstrip("/") or "/"
 
+    def host_ok(self) -> bool:
+        """Konzola nemá prihlásenie, preto odpovedá len na požiadavky adresované jej samej: hlavička Host musí byť miestne meno
+        alebo adresa, na ktorej server počúva, s jeho portom. Cudzia hlavička (stránka v prehliadači, ktorá si prepne DNS
+        na tento počítač) = odmietnutie (1. 12. 2026)."""
+        adresa, port = self.server.server_address[:2]
+        povolene = {f"{h}:{port}" for h in ("127.0.0.1", "localhost", "[::1]", str(adresa))}
+        return (self.headers.get("Host") or "").strip().lower() in povolene
+
     def do_GET(self):
+        if not self.host_ok():
+            return self.send_html("<html><body><h1>403</h1><p>Request refused: the Host header does not name this console.</p></body></html>", 403)
         p = self.path_only
         if p.startswith("/static/"):
             return serve_static(self, p[len("/static/"):])

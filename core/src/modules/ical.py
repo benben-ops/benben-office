@@ -16,7 +16,7 @@ def _dt(iso):
 
 def _esc(s):
     return (str(s or "").replace("\\", "\\\\").replace(";", "\\;")
-            .replace(",", "\\,").replace("\n", "\\n"))
+            .replace(",", "\\,").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n"))   # A11 (1. 12. 2026): osamotený CR by v čítačke začal nový riadok (vlastnosť navyše)
 
 
 def build_ics(events, calname="Email-Tasks V5"):

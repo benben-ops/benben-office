@@ -364,7 +364,7 @@ APP_DEFAULTS = {
     "auth.session_hash": "0",       # krok B (23. 11. 2026): 1 = kľúč relácie je v tabuľke sessions len ako odtlačok SHA-256; prepína LEN scripts/relacie_odtlacky.py (najprv reštart brány a dlaždíc)
     "auth.allowed_origins": "127.0.0.1,localhost",  # CSV hostov Origin/Referer pre POST; HARDCODED len tento počítač (22. 11. 2026: bez mena pôvodnej inštalácie) – mená inštalácie sú v config/local-defaults.json
     "auth.lockout_base_sec": "30",  # lockout účtu po 5 zlyhaniach: base·2^n, strop 15 min
-    "auth.admin_keys": "auto.,triage.,auth.,sync.window_days,report.",  # prefixy globálnych nastavení — zapisuje len admin (F1: + report.)
+    "auth.admin_keys": "auto.,triage.,auth.,sync.window_days,sync.core_path,report.",  # prefixy globálnych nastavení — zapisuje len admin (F1: + report.; A1 1. 12. 2026: + sync.core_path – priečinok na serveri, z ktorého sa importuje a do ktorého sa zapisuje)
     # F1 ranný súhrn (6. 11. 2026, src/modules/reports.py): jedna Telegram správa denne; kým admin nezapne report.enabled, nič sa neposiela
     "report.enabled": "0",
     "report.time": "07:00",        # lokálny čas odoslania

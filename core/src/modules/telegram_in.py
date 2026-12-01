@@ -229,6 +229,10 @@ def process_update(conn, upd):
     if not chat_id or not text:
         return None
     uid = user_for_chat(conn, chat_id)
+    # A11 (1. 12. 2026): príkazy (aj „ano #kľúč“, ktoré dostane ľudský pôvod) len zo súkromného rozhovoru – v skupine by ich smel dať každý
+    # jej člen. Skupina má záporné číslo rozhovoru; typ rozhovoru posiela Telegram v každej správe (chýbajúci typ = staršia náhrada v testoch).
+    if uid is not None and (chat_id.startswith("-") or str((msg.get("chat") or {}).get("type") or "private").lower() != "private"):
+        uid = None
     if uid is None:
         audit.log(conn, None, ACTOR, "telegram_denied", chat_id, None, ok=False,
                   detail=Txi("cudzí chat_id, from={1} len={len(text)}", **{"1": (msg.get('from') or {}).get('id'), "len(text)": len(text)}), commit=True)

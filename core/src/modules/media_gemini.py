@@ -95,8 +95,9 @@ def transcribe(conn, kind, mime, data):
     model = (db.get_setting(conn, "media.gemini_model", 1) or "").strip() or MODEL_DEFAULT
     body = {"contents": [{"parts": [{"text": pokyn_prepisu(kind)}, {"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode()}}]}],
             "generationConfig": {"temperature": 0.0, "maxOutputTokens": 4096}}
-    req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
-                                 data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST")
+    # 1. 12. 2026 (nález auditu A3 N4): kľúč ide v hlavičke x-goog-api-key, nie v adrese – adresa sa dostáva do záznamov a chybových hlásení
+    req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                 data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
             res = json.loads(r.read().decode())

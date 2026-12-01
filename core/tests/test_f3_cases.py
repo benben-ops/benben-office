@@ -249,10 +249,13 @@ class T4Cases(unittest.TestCase):
         self.assertEqual(_post(self.follower, "/api/case/follow", {})[0], 400)
         self.assertEqual(_get(self.owner, "/api/case/followers")[0], 400)
         # follow → follower vidí followers/events, stále nemení
-        code, body = _post(self.follower, "/api/case/follow", {"case_id": cid})
-        self.assertEqual(code, 200); self.assertTrue(body["changed"]); self.assertTrue(body["is_follower"])
-        self.assertEqual(body["followers_detail"], [])                  # zoznam mien vidí len owner
-        self.assertFalse(_post(self.follower, "/api/case/follow", {"case_id": cid})[1]["changed"])
+        # A8 (bezpečnostné opravy – vlna 2, 1. 12. 2026): sledovateľa pridáva vlastník prípadu (alebo správca), samoprihlásenie je zrušené
+        self.assertEqual(_post(self.follower, "/api/case/follow", {"case_id": cid})[0], 404)
+        code, body = _post(self.owner, "/api/case/follow", {"case_id": cid, "user_id": F})
+        self.assertEqual(code, 200); self.assertTrue(body["changed"]); self.assertEqual(body["followers"], [F])
+        self.assertEqual(_get(self.follower, f"/api/case/followers?case_id={cid}")[1]["followers_detail"], [])   # zoznam mien vidí len owner
+        self.assertTrue(_get(self.follower, f"/api/case/followers?case_id={cid}")[1]["is_follower"])
+        self.assertFalse(_post(self.owner, "/api/case/follow", {"case_id": cid, "user_id": F})[1]["changed"])
         code, body = _get(self.owner, f"/api/case/followers?case_id={cid}")
         self.assertEqual(body["followers"], [F]); self.assertEqual(body["followers_detail"][0]["name"], "Follower")
         self.assertEqual(_get(self.follower, f"/api/case/followers?case_id={cid}")[0], 200)

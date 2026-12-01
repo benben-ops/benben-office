@@ -1,6 +1,6 @@
 # BenBen Office
 
-> **Status: pre-release, not published.** This is a working copy generated automatically from a private installation.
+> **Status: pre-release.** This is a working copy generated automatically from a private installation.
 > The installation was run from start to end on a clean machine (Ubuntu 24.04 in a container): in Slovak on 2026-11-22 (version 0.18.3)
 > and in English on 2026-11-24 (version 0.18.6). Not tested yet: turning the Controller on with the real program Claude and Telegram,
 > and public access (web server, certificate). See "What is ready" below and the table at the end of INSTALL.md.
@@ -26,6 +26,29 @@ Read [INSTALL.md](INSTALL.md). In short: you install Claude Code and sign in, th
 machine and performs the installation with you. Secrets are typed by you on your own machine and are never shown to the assistant.
 One system account holds one installation: the service and the daily routines have fixed names, so a second installation needs
 another account.
+
+## What leaves your computer
+
+The data of the office (mail, tasks, calendar, cases, memory) is stored on your machine. Some of it is sent out when a part of the
+product works with it:
+
+- **The AI provider receives the content of your mail.** The AI engine is the program Claude, signed in with your account at its
+  provider (Anthropic). When the engine sorts new mail, writes a summary or a draft, works on a case or answers in the assistant, the
+  text it works with is sent to the provider: parts of new messages, whole messages and their attachments when a draft or a case
+  needs them, names and addresses of senders, notes of cases and profiles of people. The Controller (a Claude Code session) sends
+  what it reads the same way. The terms of your account at the provider apply to that data. Without the AI engine (an empty command
+  in `core/config/settings.json`, key `ai` > `engine`) nothing is sent and AI tasks end with an error.
+- **Voice messages and attachments from Telegram go to Google Gemini, when that is turned on.** It is off by default: only when
+  the administrator sets a file with a Gemini API key (setting `media.gemini_env_file`) does the service send voice messages and files
+  that people send through Telegram to that service of Google to turn them into text.
+- **Telegram.** Everything the office sends to and receives from Telegram (notices, questions with buttons, messages of people in
+  the Telegram channel) passes through the servers of Telegram.
+- **Mail providers.** Mail is read from and sent through the mailboxes you connect (IMAP and SMTP of your provider).
+- **Version check.** The daily machine scan asks two fixed public addresses (the public registries of the programs Claude and bun)
+  for their newest version; the request carries no data of the office and the check can be turned off (`stroj.overenie_verzii`).
+
+Nothing else is sent anywhere: the product has no telemetry and no account at its authors. How to report a security problem:
+[SECURITY.md](SECURITY.md).
 
 ## What is ready
 

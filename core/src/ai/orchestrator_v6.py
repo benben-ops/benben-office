@@ -335,6 +335,9 @@ HRANICE_POISTKY = (
     "osoba_set", "osoba_nova", "osoba_opravnenie_set", "osoba_kanal_add", "osoba_kanal_del", "osoba_nastroj_set", "osoba_priloha_set", "osoba_sablona_pouzi",
     "skupina_set", "skupina_priloha_set", "skupina_clen_add", "skupina_clen_del",
     "tg_kanal_set", "comm_povod_rezim_set", "comm_system_rezim_set",
+    # A9 (1. 12. 2026): rola (správca patrí do skupiny INTERNE), adresy účastníka prípadu (adresát skupiny AUTO, číslo rozhovoru Telegramu)
+    # a odovzdanie rozhovoru mostu. Bežná práca centrály ostáva: orchestrator._zuzuje_hranice (účastník bez adries, režim späť na service).
+    "set_role", "case_party_set", "case_tg_mode_set",
 )
 for _meno in HRANICE_POISTKY:
     ACTIONS[_meno]["len_clovek"] = True
